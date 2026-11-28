@@ -36,7 +36,7 @@ export class PragmaticPlayAdapter extends StandardProviderAdapter {
   }
 
   /** Sesión real: el runner del proveedorPP apuesta contra el ledger con sessionToken. */
-  async launchGame(ctx: LaunchContext): Promise<{ url: string }> {
+  async launchGame(ctx: LaunchContext): Promise<{ url: string; externalSessionId?: string }> {
     const q = new URLSearchParams({
       token: ctx.session.token,
       playerId: ctx.session.playerId,

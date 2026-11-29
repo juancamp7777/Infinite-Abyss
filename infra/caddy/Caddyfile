@@ -43,6 +43,10 @@
 	handle_path /api-proxy/* {
 		reverse_proxy api:4000
 	}
+	# PP Slots — runner y API del proveedor de slots (same-origin, evita mixed-content).
+	handle_path /pp/* {
+		reverse_proxy 68.183.131.128:3100
+	}
 	# Avisos de pasarelas (Bold, Wompi…) con la ruta tal cual: https://dominio/api/webhooks/<pasarela>.
 	handle /api/webhooks/* {
 		reverse_proxy api:4000

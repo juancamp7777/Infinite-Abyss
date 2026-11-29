@@ -5,6 +5,7 @@ import { BOT_SILENT_STAGES, type Conversation, type Stage } from '../../inbox/do
 import { bestFaq, compare, matchOption, normalize, render, type FlowGraph, type FlowNode } from '../domain/graph';
 import type { NodeConfig } from '../domain/nodes';
 import type { TideFlow, TideRepository, TideSession } from '../domain/types';
+import type { AgentTurn, TideAgentPort } from '../domain/agent';
 import { welcomeTemplate } from './FlowService';
 
 /** Lo que Tide necesita del inbox Sonar. */
@@ -14,6 +15,8 @@ export interface TideInboxPort {
   botHandoff(operatorId: string, id: string, note: string): Promise<unknown>;
   update(operatorId: string, id: string, patch: { status: 'closed' }): Promise<unknown>;
   setStage(operatorId: string, id: string, stage: Stage): Promise<unknown>;
+  /** Historial de la conversación (para el Agente IA). */
+  get?(operatorId: string, id: string): Promise<{ messages: Array<{ direction: string; authorType: string; body: string; attachmentId?: string }> }>;
 }
 
 /** Acciones de otros módulos (cuentas y caja); se resuelven en tiempo de ejecución. */
@@ -42,7 +45,7 @@ export class TideEngine {
   constructor(
     private readonly repo: TideRepository,
     private readonly inbox: TideInboxPort,
-    private readonly opts: { logger: ModuleLogger; now?: () => Date; actions?: () => TideActions },
+    private readonly opts: { logger: ModuleLogger; now?: () => Date; actions?: () => TideActions; agent?: () => TideAgentPort | undefined },
   ) {}
 
   private now() {
@@ -80,6 +83,7 @@ export class TideEngine {
     if (s?.status === 'waiting') {
       const v = await this.repo.findVersion(s.flowId, s.version);
       const node = v?.graph.nodes.find((n) => n.id === s.nodeId);
+      if (v && node?.type === 'ai_agent') return this.guard(s.flowId, conv.operatorId, () => this.run({ ...s, expiresAt: undefined }, v.graph, conv, body, node.id));
       if (v && node?.type === 'ask') {
         const cfg = node.config as NodeConfig<'ask'>;
         const vars = cfg.saveAs ? { ...s.vars, [cfg.saveAs]: body.slice(0, 500) } : s.vars;
@@ -206,6 +210,23 @@ export class TideEngine {
           port = r.ok ? 'requested' : 'failed';
           break;
         }
+        case 'ai_agent': {
+          const cfg = node.config as NodeConfig<'ai_agent'>;
+          const turn = await this.agentTurn(conv, cfg);
+          if (!turn) { port = 'failed'; break; }
+          if (turn.text) await send(turn.text);
+          if (turn.outcome === 'handoff') {
+            await this.inbox.botHandoff(conv.operatorId, conv.id, turn.note || 'El agente IA pidió atención humana');
+            return finish('handoff', node.id);
+          }
+          if (turn.outcome === 'close') {
+            await finish('done', node.id);
+            await this.inbox.update(conv.operatorId, conv.id, { status: 'closed' });
+            return;
+          }
+          s.expiresAt = new Date(this.now().getTime() + cfg.timeoutMinutes * 60_000);
+          return finish('waiting', node.id);
+        }
         case 'close': {
           const cfg = node.config as NodeConfig<'close'>;
           if (cfg.text) await send(render(cfg.text, ctx()));
@@ -218,6 +239,42 @@ export class TideEngine {
     }
     this.opts.logger.warn('[tide] límite de pasos alcanzado (¿bucle sin pregunta?)', { flowId: s.flowId, conversationId: s.conversationId });
     return finish('done');
+  }
+
+  /**
+   * Un turno del Agente IA: historial + acciones reales (crear cuenta, registrar retiro). Si no hay agente, llave o
+   * la IA falla, devuelve null y el flujo sigue por "failed" (normalmente: pasar a humano). Nunca lanza.
+   */
+  private async agentTurn(conv: Conversation, cfg: NodeConfig<'ai_agent'>): Promise<AgentTurn | null> {
+    const agent = this.opts.agent?.();
+    if (!agent) return null;
+    try {
+      const all = (await this.inbox.get?.(conv.operatorId, conv.id))?.messages ?? [];
+      const history = all
+        .filter((m) => m.direction === 'in' || m.direction === 'out')
+        .slice(-40)
+        .map((m) => ({ from: m.direction === 'in' ? ('contact' as const) : m.authorType === 'agent' ? ('agent' as const) : ('bot' as const), text: m.attachmentId && !m.body ? '[envió una imagen]' : m.body }));
+      const actions = this.opts.actions?.() ?? {};
+      let current = conv;
+      return await agent.turn({
+        conversation: conv,
+        config: cfg,
+        history,
+        actions: {
+          createAccount: actions.ensurePlayer
+            ? async () => {
+                const r = await actions.ensurePlayer!(current);
+                current = { ...current, playerId: r.playerId };
+                return r;
+              }
+            : undefined,
+          requestWithdrawal: actions.withdraw ? (amount, account, holder) => actions.withdraw!(current, amount, account, holder) : undefined,
+        },
+      });
+    } catch (e) {
+      this.opts.logger.warn('[tide] el agente IA no respondió', { conversationId: conv.id, error: (e as Error).message });
+      return null;
+    }
   }
 
   /** Errores del flujo: se registran, la sesión no queda colgada y 5 seguidos desactivan el flujo. */

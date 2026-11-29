@@ -34,7 +34,7 @@ export default function TideFlowsPage() {
       setErr(e instanceof ApiError ? e.message : "Error inesperado");
     }
   };
-  const create = (template: "welcome" | "blank") => run(async () => {
+  const create = (template: "welcome" | "blank" | "agent") => run(async () => {
     const f = await call<{ id: string }>("/tide/v1/admin/flows", { method: "POST", body: { name, template } });
     setName("");
     router.push(`/tide/editor?id=${f.id}`);
@@ -75,7 +75,8 @@ export default function TideFlowsPage() {
         <Card title="Nuevo flujo">
           <div className="space-y-3">
             <input className={`${inputCls} w-full`} placeholder="Nombre (p. ej. Bienvenida)" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nombre del flujo" />
-            <Button className="w-full" onClick={() => void create("welcome")}><Sparkles aria-hidden className="h-4 w-4" /> Desde plantilla de bienvenida</Button>
+            <Button className="w-full" onClick={() => void create("agent")}><Sparkles aria-hidden className="h-4 w-4" /> Desde plantilla Agente IA</Button>
+            <Button variant="ghost" className="w-full" onClick={() => void create("welcome")}><Sparkles aria-hidden className="h-4 w-4" /> Desde plantilla de bienvenida</Button>
             <Button variant="ghost" className="w-full" onClick={() => void create("blank")}><Plus aria-hidden className="h-4 w-4" /> En blanco</Button>
             <p className="text-xs text-white/40">El bot solo atiende conversaciones sin agente asignado. Cuando un agente responde, el bot se retira.</p>
           </div>

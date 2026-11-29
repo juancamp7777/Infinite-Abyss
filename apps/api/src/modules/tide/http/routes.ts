@@ -24,7 +24,7 @@ export function buildTideRouter(d: { auth: AuthPort; flows: FlowService; logger?
     sendJson(res, { items });
   }));
   r.post('/admin/flows', ...admin, asyncHandler(async (req, res) => {
-    const b = parse(z.object({ name: z.string().max(80).default(''), template: z.enum(['blank', 'welcome']).default('welcome') }), req.body);
+    const b = parse(z.object({ name: z.string().max(80).default(''), template: z.enum(['blank', 'welcome', 'agent']).default('welcome') }), req.body);
     sendJson(res, await d.flows.create(op(req), b.name, b.template), 201);
   }));
   r.get('/admin/flows/:id', ...admin, asyncHandler(async (req, res) => {

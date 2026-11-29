@@ -23,6 +23,12 @@ export type ChatMessage = {
 
 type ConversationResponse = { conversation: { id: string; status: string } | null; messages: ChatMessage[] };
 
+/** Historial con una identidad concreta (jugador con su sesión o visitante con su token). */
+function fetchConversation(id: { player: string | null; visitor: string | null }) {
+  if (id.player) return api.get<ConversationResponse>(`${BASE}/conversation`);
+  return api.get<ConversationResponse>(`${BASE}/conversation`, { scope: "none", headers: { "X-Visitor-Token": id.visitor ?? "" } });
+}
+
 const BASE = "/inbox/v1/webchat";
 const visitorKey = (op: string) => `abyss.webchat.visitor.${op}`;
 
@@ -135,6 +141,13 @@ export function useWebchat(operatorId: string, opts: { active: boolean; visitorN
       transports: ["websocket", "polling"],
       reconnectionDelayMax: 8000,
     });
+    // Las respuestas que llegaron antes de que el socket se uniera (p. ej. el bot respondiendo al primer mensaje)
+    // no se emiten de nuevo: al conectar o reconectar se trae el historial y se mezcla.
+    s.on("connect", () => {
+      void fetchConversation(identity)
+        .then((r) => setMessages((prev) => mergeMessages(prev, r.messages)))
+        .catch(() => undefined);
+    });
     s.on("webchat:message", (m: ChatMessage) => {
       setMessages((prev) => mergeMessages(prev, [m]));
       if (m.direction === "out" && !activeRef.current) setUnread((u) => u + 1);
@@ -178,6 +191,12 @@ export function useWebchat(operatorId: string, opts: { active: boolean; visitorN
         }
         setMessages((prev) => mergeMessages(prev, [saved!]));
         setError(null);
+        const sync = () =>
+          fetchConversation(id)
+            .then((r) => setMessages((prev) => mergeMessages(prev, r.messages)))
+            .catch(() => undefined);
+        void sync();
+        setTimeout(() => void sync(), 2500);
       } catch (e) {
         setMessages((prev) => prev.map((m) => (m.clientMsgId === msg.clientMsgId ? { ...m, state: "failed" } : m)));
         setError(e instanceof ApiError && e.status === 429 ? "Vas muy rápido; espera un momento" : "No se pudo enviar el mensaje");

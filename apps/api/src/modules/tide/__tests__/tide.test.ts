@@ -431,3 +431,16 @@ describe('ClaudeAgent', () => {
     ]);
   });
 });
+
+describe('ClaudeAgent: despedida', () => {
+  it('envía el texto escrito junto a finalizar_conversacion', async () => {
+    const conv = { id: 'c1', operatorId: OP, channel: 'webchat', externalId: 'v', contactName: 'Ana', status: 'open', stage: 'new_lead' } as unknown as Conversation;
+    const replies = [
+      { stop_reason: 'tool_use', content: [{ type: 'text', text: '¡Con gusto, Ana! Aquí estamos 🌊' }, { type: 'tool_use', id: 't1', name: 'finalizar_conversacion', input: {} }] },
+      { stop_reason: 'end_turn', content: [] },
+    ];
+    const agent = new ClaudeAgent({ apiKey: async () => 'k', facts: async () => '', client: () => ({ messages: { create: async () => replies.shift() } }) as never });
+    const r = await agent.turn({ conversation: conv, config: { name: 'Sofía', knowledge: '', model: 'claude-opus-5-5', timeoutMinutes: 120 }, history: [{ from: 'contact', text: 'gracias, eso es todo' }], actions: {} });
+    expect(r).toEqual({ text: '¡Con gusto, Ana! Aquí estamos 🌊', outcome: 'close', note: undefined });
+  });
+});

@@ -65,6 +65,7 @@ function systemPrompt(input: AgentTurnInput, facts: string, base: string): strin
 
 CÓMO HABLAS
 - Como una persona real del equipo: cálida, cercana y resolutiva. Español natural (tutea), mensajes cortos tipo chat, máximo 3-4 líneas salvo que des datos de una cuenta.
+- Texto plano: el chat no muestra formato, así que nada de markdown (sin asteriscos, almohadillas ni negritas).
 - Nada de menús numerados ni listas largas salvo que ayuden de verdad. Un emoji de vez en cuando está bien.
 - Usa el nombre de la persona si lo sabes. No repitas el saludo en cada mensaje.
 - Si te preguntan directamente si eres un bot o una persona, sé honesto: eres el asistente virtual del casino y puedes pasarle con una persona del equipo si lo prefiere.
@@ -119,12 +120,16 @@ export class ClaudeAgent implements TideAgentPort {
 
     let outcome: AgentTurn['outcome'] = 'continue';
     let note: string | undefined;
+    // Lo que el agente escribe en cada vuelta (p. ej. la despedida junto a finalizar_conversacion) se envía todo.
+    const said: string[] = [];
+    const reply = () => said.join('\n\n').trim();
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       const res = await client.messages.create({ model, max_tokens: 4000, system, tools: TOOLS, messages, ...reasoning });
       if (res.stop_reason === 'refusal') return { text: 'Déjame pasarte con una persona del equipo para ayudarte con eso.', outcome: 'handoff', note: 'La IA no pudo responder este tema' };
       const text = res.content.filter((b): b is Anthropic.TextBlock => b.type === 'text').map((b) => b.text).join('\n').trim();
       const calls = res.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
-      if (res.stop_reason !== 'tool_use' || !calls.length) return { text, outcome, note };
+      if (text) said.push(text);
+      if (res.stop_reason !== 'tool_use' || !calls.length) return { text: reply(), outcome, note };
 
       messages.push({ role: 'assistant', content: res.content });
       const results: Anthropic.ToolResultBlockParam[] = [];
@@ -166,6 +171,6 @@ export class ClaudeAgent implements TideAgentPort {
       }
       messages.push({ role: 'user', content: results });
     }
-    return { text: '', outcome: outcome === 'continue' ? 'handoff' : outcome, note: note ?? 'El agente IA necesitó demasiados pasos' };
+    return { text: reply(), outcome: outcome === 'continue' ? 'handoff' : outcome, note: note ?? 'El agente IA necesitó demasiados pasos' };
   }
 }

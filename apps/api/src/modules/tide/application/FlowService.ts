@@ -4,6 +4,21 @@ import { emptyGraph, graphShape, validateGraph, type FlowGraph } from '../domain
 import type { TideFlow, TideRepository } from '../domain/types';
 
 /** Plantilla de arranque: bienvenida, menú, preguntas frecuentes y paso a humano. */
+/** Plantilla "Agente IA": el agente atiende todo; si la IA no está disponible, pasa a humano. */
+export function agentTemplate(knowledge = ''): FlowGraph {
+  return {
+    nodes: [
+      { id: 'start', type: 'trigger', config: { channels: ['webchat', 'whatsapp', 'telegram'], keywords: [] }, x: 40, y: 200 },
+      { id: 'agent', type: 'ai_agent', config: { name: 'Sofía', knowledge, model: 'claude-opus-5-5', timeoutMinutes: 120 }, x: 320, y: 200 },
+      { id: 'human', type: 'handoff', config: { note: 'El agente IA no estuvo disponible' }, x: 640, y: 300 },
+    ],
+    edges: [
+      { from: 'start', port: 'next', to: 'agent' },
+      { from: 'agent', port: 'failed', to: 'human' },
+    ],
+  };
+}
+
 export function welcomeTemplate(): FlowGraph {
   return {
     nodes: [
@@ -61,10 +76,10 @@ export class FlowService {
     return f;
   }
 
-  async create(operatorId: string, name: string, template: 'blank' | 'welcome'): Promise<TideFlow> {
+  async create(operatorId: string, name: string, template: 'blank' | 'welcome' | 'agent'): Promise<TideFlow> {
     if ((await this.repo.listFlows(operatorId)).length >= 50) throw new HttpError(409, 'LIMIT', 'Máximo 50 flujos por operador');
     const now = new Date();
-    return this.repo.saveFlow({ id: randomUUID(), operatorId, name: name.trim().slice(0, 80) || 'Flujo sin nombre', enabled: false, draft: template === 'welcome' ? welcomeTemplate() : emptyGraph(), createdAt: now, updatedAt: now });
+    return this.repo.saveFlow({ id: randomUUID(), operatorId, name: name.trim().slice(0, 80) || 'Flujo sin nombre', enabled: false, draft: template === 'welcome' ? welcomeTemplate() : template === 'agent' ? agentTemplate() : emptyGraph(), createdAt: now, updatedAt: now });
   }
 
   /** Guarda el borrador (puede estar incompleto: la validación estricta es al publicar). */

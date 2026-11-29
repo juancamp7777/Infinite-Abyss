@@ -8,21 +8,21 @@ import {
   type Connection, type Edge, type Node, type NodeProps, useNodesInitialized, useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { ArrowLeft, CheckCircle2, CircleAlert, Flag, GitFork, HelpCircle, ListChecks, MessageSquare, Play, Save, UserRound, Variable, X } from "lucide-react";
+import { ArrowLeft, Banknote, Bot, CheckCircle2, CircleAlert, Flag, GitFork, HelpCircle, ListChecks, MessageSquare, MoveRight, Play, Save, UserPlus, UserRound, Variable, X } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { useApiClient } from "@/lib/hooks";
 import { Badge, Button, inputCls, NeedOperator, Notice, PageHeader, Spinner } from "@/components/ui";
 
-type NodeType = "trigger" | "message" | "ask" | "condition" | "set_var" | "faq" | "handoff" | "close";
+type NodeType = "trigger" | "message" | "ask" | "condition" | "set_var" | "faq" | "handoff" | "close" | "move_stage" | "register" | "withdraw" | "ai_agent";
 interface Field { key: string; label: string; kind: "text" | "textarea" | "number" | "list" | "channels" | "select" | "faq"; options?: string[]; hint?: string }
 interface Descriptor { type: NodeType; label: string; description: string; ports: string[]; dynamicPorts?: "options"; fields: Field[] }
 interface Graph { nodes: Array<{ id: string; type: NodeType; config: Record<string, unknown>; x: number; y: number }>; edges: Array<{ from: string; port: string; to: string }> }
 interface Flow { id: string; name: string; enabled: boolean; publishedVersion?: number; draft: Graph }
 type TideData = { type: NodeType; config: Record<string, unknown>; catalog: Descriptor[] };
 
-const ICON: Record<NodeType, typeof Play> = { trigger: Play, message: MessageSquare, ask: HelpCircle, condition: GitFork, set_var: Variable, faq: ListChecks, handoff: UserRound, close: Flag };
-const COLOR: Record<NodeType, string> = { trigger: "#34d399", message: "#3cc8f0", ask: "#f4b73f", condition: "#a78bfa", set_var: "#94a3b8", faq: "#fb923c", handoff: "#f472b6", close: "#f87171" };
-const PORT_LABEL: Record<string, string> = { next: "siguiente", other: "otra respuesta", timeout: "sin respuesta", true: "sí", false: "no", answered: "respondida", no_match: "sin coincidencia" };
+const ICON: Record<NodeType, typeof Play> = { trigger: Play, message: MessageSquare, ask: HelpCircle, condition: GitFork, set_var: Variable, faq: ListChecks, handoff: UserRound, close: Flag, move_stage: MoveRight, register: UserPlus, withdraw: Banknote, ai_agent: Bot };
+const COLOR: Record<NodeType, string> = { trigger: "#34d399", message: "#3cc8f0", ask: "#f4b73f", condition: "#a78bfa", set_var: "#94a3b8", faq: "#fb923c", handoff: "#f472b6", close: "#f87171", move_stage: "#60a5fa", register: "#4ade80", withdraw: "#facc15", ai_agent: "#e879f9" };
+const PORT_LABEL: Record<string, string> = { next: "siguiente", other: "otra respuesta", timeout: "sin respuesta", true: "sí", false: "no", answered: "respondida", no_match: "sin coincidencia", failed: "falló", created: "creada", existing: "ya existía", requested: "registrado" };
 const newNodeId = (type: string) => `${type}_${crypto.randomUUID().slice(0, 6)}`;
 const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Error inesperado");
 
@@ -43,6 +43,10 @@ function summary(type: NodeType, c: Record<string, unknown>): string {
     case "faq": return `${Array.isArray(c.entries) ? c.entries.length : 0} preguntas`;
     case "handoff": return s(c.note) || "A la cola de agentes";
     case "close": return s(c.text) || "Cierra la conversación";
+    case "move_stage": return `Sala: ${s(c.stage)}`;
+    case "register": return "Crea la cuenta y envía los datos";
+    case "withdraw": return "Registra el retiro para revisión";
+    case "ai_agent": return `${s(c.name) || "Agente"} atiende la conversación`;
   }
 }
 
@@ -168,6 +172,8 @@ function Editor({ id }: { id: string }) {
     const defaults: Record<NodeType, Record<string, unknown>> = {
       trigger: {}, message: { text: "" }, ask: { question: "", options: [], timeoutMinutes: 30 }, condition: { left: "", operator: "eq", right: "" },
       set_var: { name: "", value: "" }, faq: { entries: [{ q: "", a: "" }], threshold: 0.35 }, handoff: { note: "" }, close: { text: "" },
+      move_stage: { stage: "client" }, register: {}, withdraw: { amountVar: "monto", accountVar: "cuenta", holderVar: "titular" },
+      ai_agent: { name: "Sofía", knowledge: "", model: "claude-opus-5-5", timeoutMinutes: 120 },
     };
     const maxX = nodes.reduce((m, n) => Math.max(m, n.position.x), 0);
     setNodes((ns) => [...ns, { id: nid, type: "tide", position: { x: maxX + 280, y: 120 + (ns.length % 4) * 60 }, data: { type, config: defaults[type], catalog }, selected: true }]);

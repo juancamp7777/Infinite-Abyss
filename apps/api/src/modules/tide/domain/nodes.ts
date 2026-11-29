@@ -7,6 +7,9 @@ import { z } from 'zod';
 
 const text = (max = 2000) => z.string().trim().min(1).max(max);
 
+/** Modelos de Claude que puede usar el Agente IA (de más capaz a más económico). */
+export const AGENT_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] as const;
+
 export const NODE_SCHEMAS = {
   trigger: z.object({
     channels: z.array(z.enum(['webchat', 'whatsapp', 'telegram'])).min(1).default(['webchat', 'whatsapp', 'telegram']),
@@ -43,6 +46,16 @@ export const NODE_SCHEMAS = {
     amountVar: z.string().regex(/^[a-z][a-z0-9_]{0,30}$/).default('monto'),
     accountVar: z.string().regex(/^[a-z][a-z0-9_]{0,30}$/).default('cuenta'),
     holderVar: z.string().regex(/^[a-z][a-z0-9_]{0,30}$/).default('titular'),
+  }),
+  /**
+   * Agente IA: atiende TODA la conversación como una persona del equipo. Conoce el casino (datos en vivo + lo que el
+   * operador escriba aquí), da las cuentas para recargar, crea la cuenta, registra retiros y pasa a humano si hace falta.
+   */
+  ai_agent: z.object({
+    name: z.string().trim().min(1).max(40).default('Sofía'),
+    knowledge: z.string().max(20_000).default(''),
+    model: z.enum(AGENT_MODELS).default('claude-opus-5-5'),
+    timeoutMinutes: z.number().int().min(1).max(10_080).default(120),
   }),
 } as const;
 
@@ -81,6 +94,13 @@ export const NODE_CATALOG: NodeDescriptor[] = [
     fields: [{ key: 'amountVar', label: 'Variable del monto', kind: 'text' }, { key: 'accountVar', label: 'Variable de la cuenta (CBU/CVU/alias)', kind: 'text' }, { key: 'holderVar', label: 'Variable del titular', kind: 'text' }] },
   { type: 'close', label: 'Finalizar', description: 'Despide (opcional) y cierra la conversación.', ports: [],
     fields: [{ key: 'text', label: 'Despedida', kind: 'textarea' }] },
+  { type: 'ai_agent', label: 'Agente IA', description: 'Atiende toda la conversación como una persona del equipo: conoce el casino, da las cuentas para recargar, crea cuentas, registra retiros y pasa a humano solo si hace falta.', ports: ['timeout', 'failed'],
+    fields: [
+      { key: 'name', label: 'Nombre con el que se presenta', kind: 'text' },
+      { key: 'knowledge', label: 'Lo que debe saber (servicios, promos, horarios, tono…)', kind: 'textarea', hint: 'Los datos en vivo (cuentas de recarga, límites, promociones, concursos de Leviathan) los lee solo.' },
+      { key: 'model', label: 'Modelo', kind: 'select', options: [...AGENT_MODELS] },
+      { key: 'timeoutMinutes', label: 'Espera máxima sin respuesta (min)', kind: 'number' },
+    ] },
 ];
 
 export const portsOf = (type: NodeType, config: Record<string, unknown>): string[] => {

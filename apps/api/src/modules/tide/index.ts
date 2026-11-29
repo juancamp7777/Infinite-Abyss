@@ -7,6 +7,10 @@ import type { TideRepository } from './domain/types';
 import { buildTideRouter } from './http/routes';
 import { InMemoryTideRepository } from './infrastructure/InMemoryTideRepository';
 import { PrismaTideRepository, type TidePrismaLike } from './infrastructure/PrismaTideRepository';
+import type { IntegrationsPort } from '../shared/ports/IntegrationsPort';
+import type { TideAgentPort } from './domain/agent';
+import { buildFacts, DEFAULT_KNOWLEDGE, type FactsPrisma } from './infrastructure/agentFacts';
+import { ClaudeAgent } from './infrastructure/claudeAgent';
 
 export const TIDE_PREFIX = '/tide/v1';
 
@@ -14,6 +18,8 @@ export interface TideModuleOptions {
   repo?: TideRepository;
   /** Intervalo del barrido de esperas vencidas (ms); 0 = apagado. Por defecto TIDE_TICK_MS o 15000. */
   tickMs?: number;
+  /** Agente IA (por defecto Claude con la llave de Integraciones). Para pruebas. */
+  agent?: TideAgentPort;
 }
 
 /**
@@ -27,8 +33,20 @@ export function createTideModule(opts: TideModuleOptions = {}): NymfoModule {
       const inbox = deps.services['inbox.service'] as InboxService | undefined;
       if (!inbox) throw new Error('tide necesita el módulo inbox montado antes');
       const repo = opts.repo ?? (deps.prisma ? new PrismaTideRepository(deps.prisma as TidePrismaLike) : new InMemoryTideRepository());
+      // Agente IA: Claude con la llave de Integraciones (operador o plataforma) y los datos en vivo del casino.
+      const integrations = () => deps.services['integrations.service'] as IntegrationsPort | undefined;
+      const agent: TideAgentPort | undefined =
+        opts.agent ??
+        (deps.prisma
+          ? new ClaudeAgent({
+              apiKey: async (op) => (await integrations()?.value(op, 'anthropic', 'apiKey').catch(() => undefined)) ?? (deps.env.ANTHROPIC_API_KEY || undefined),
+              facts: (op) => buildFacts(deps.prisma as unknown as FactsPrisma, op),
+              baseKnowledge: DEFAULT_KNOWLEDGE,
+            })
+          : undefined);
       // Cuentas y caja se publican después (inbox.leads, pearl.cashier): se resuelven al ejecutar.
       const engine = new TideEngine(repo, inbox, {
+        agent: () => agent,
         logger: deps.logger,
         actions: () => {
           const leads = deps.services['inbox.leads'] as { ensurePlayer(c: Conversation): Promise<{ playerId: string; created: boolean }> } | undefined;

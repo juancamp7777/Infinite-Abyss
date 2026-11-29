@@ -15,6 +15,9 @@ import { TideEngine, type TideInboxPort } from '../application/TideEngine';
 import { bestFaq, compare, matchOption, render, similarity, validateGraph, type FlowGraph } from '../domain/graph';
 import { createTideModule } from '../index';
 import { InMemoryTideRepository } from '../infrastructure/InMemoryTideRepository';
+import { ClaudeAgent, toMessages } from '../infrastructure/claudeAgent';
+import type { AgentTurn, AgentTurnInput } from '../domain/agent';
+import type { Conversation } from '../../inbox/domain/types';
 
 const OP = 'op-tide';
 
@@ -315,5 +318,116 @@ describe('API de Tide', () => {
     expect((await call('GET', `/admin/flows/${id}`, other)).status).toBe(404);
     expect((await call('DELETE', `/admin/flows/${id}`, other)).status).toBe(404);
     expect((await call('DELETE', `/admin/flows/${id}`, admin)).status).toBe(200);
+  });
+});
+
+describe('Agente IA (nodo ai_agent)', () => {
+  function agentSetup(reply: (input: AgentTurnInput) => Promise<AgentTurn>) {
+    const now = new Date('2026-10-23T12:00:00Z');
+    const inbox = new InboxService(new InMemoryInboxRepository(), { now: () => now, contactRatePerMinute: 1000 });
+    const repo = new InMemoryTideRepository();
+    const calls: AgentTurnInput[] = [];
+    const engine = new TideEngine(repo, inbox, {
+      logger: silentLogger, now: () => now,
+      actions: () => ({ ensurePlayer: async (c) => ({ playerId: c.playerId ?? 'nuevo-1', created: !c.playerId }) }),
+      agent: () => ({ turn: async (i) => { calls.push(i); return reply(i); } }),
+    });
+    inbox.onEvent((e) => engine.onInboxEvent(e));
+    const flows = new FlowService(repo);
+    const say = async (body: string) => {
+      const conv = await inbox.conversationFor({ operatorId: OP, channel: 'webchat', externalId: 'visitor:ia', name: 'Ana' });
+      await inbox.contactMessage(conv, body);
+      return conv.id;
+    };
+    return { inbox, repo, flows, say, calls };
+  }
+  const publish = async (t: { flows: FlowService }) => {
+    const f = await t.flows.create(OP, 'Agente', 'agent');
+    await t.flows.publish(OP, f.id, 'admin');
+    await t.flows.setEnabled(OP, f.id, true);
+    return f;
+  };
+
+  it('atiende toda la conversación con historial y sigue esperando al cliente', async () => {
+    const t = agentSetup(async (i) => ({ text: `respuesta ${i.history.filter((h) => h.from === 'contact').length}`, outcome: 'continue' }));
+    await publish(t);
+    const id = await t.say('hola, ¿cómo funciona Leviathan?');
+    await t.say('¿y cuánto cuesta entrar?');
+    const msgs = (await t.inbox.get(OP, id)).messages.filter((m) => m.authorType === 'bot').map((m) => m.body);
+    expect(msgs).toEqual(['respuesta 1', 'respuesta 2']);
+    expect(t.calls[1].history.map((h) => h.from)).toEqual(['contact', 'bot', 'contact']);
+    expect((await t.repo.findSession(id))?.status).toBe('waiting');
+  });
+
+  it('pasa a humano cuando el agente lo decide y deja de responder', async () => {
+    const t = agentSetup(async () => ({ text: 'Te paso con un compañero', outcome: 'handoff', note: 'Reclamo por depósito' }));
+    await publish(t);
+    const id = await t.say('no me llegó mi recarga hace 2 horas');
+    await t.say('¿hola?');
+    expect((await t.repo.findSession(id))?.status).toBe('handoff');
+    expect(t.calls).toHaveLength(1);
+  });
+
+  it('si la IA falla, sigue por "failed" (pasa a humano) sin desactivar el flujo', async () => {
+    const t = agentSetup(async () => { throw new Error('sin llave'); });
+    const f = await publish(t);
+    const id = await t.say('hola');
+    expect((await t.repo.findSession(id))?.status).toBe('handoff');
+    expect((await t.repo.findFlow(OP, f.id))?.publishedVersion).toBe(1);
+  });
+
+  it('puede crear la cuenta del cliente con la acción real', async () => {
+    const t = agentSetup(async (i) => { const r = await i.actions.createAccount!(); return { text: r.created ? 'Listo, cuenta creada' : 'Ya tenías cuenta', outcome: 'continue' }; });
+    await publish(t);
+    const id = await t.say('quiero registrarme');
+    expect((await t.inbox.get(OP, id)).messages.some((m) => m.body === 'Listo, cuenta creada')).toBe(true);
+  });
+});
+
+describe('ClaudeAgent', () => {
+  const conv = { id: 'c1', operatorId: OP, channel: 'webchat', externalId: 'v', contactName: 'Ana', status: 'open', stage: 'new_lead' } as unknown as Conversation;
+  const cfg = { name: 'Sofía', knowledge: 'Bono de bienvenida 100%', model: 'claude-opus-5-5', timeoutMinutes: 120 } as const;
+
+  it('ejecuta herramientas reales y devuelve el texto final', async () => {
+    const replies = [
+      { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'crear_cuenta', input: {} }] },
+      { stop_reason: 'end_turn', content: [{ type: 'text', text: '¡Listo Ana! Ya tienes tu cuenta 🎉' }] },
+    ];
+    const seen: unknown[] = [];
+    const agent = new ClaudeAgent({
+      apiKey: async () => 'k', facts: async () => '- Nombre: Casino', baseKnowledge: 'base',
+      client: () => ({ messages: { create: async (req: unknown) => { seen.push(req); return replies.shift(); } } }) as never,
+    });
+    let created = 0;
+    const r = await agent.turn({ conversation: conv, config: cfg, history: [{ from: 'contact', text: 'quiero jugar' }], actions: { createAccount: async () => { created++; return { playerId: 'p', created: true }; } } });
+    expect(r).toEqual({ text: '¡Listo Ana! Ya tienes tu cuenta 🎉', outcome: 'continue', note: undefined });
+    expect(created).toBe(1);
+    const first = seen[0] as { system: string; model: string };
+    expect(first.model).toBe('claude-opus-5-5');
+    expect(first.system).toContain('Bono de bienvenida 100%');
+    expect(first.system).toContain('- Nombre: Casino');
+  });
+
+  it('pasar_a_humano termina en handoff con la nota para el equipo', async () => {
+    const replies = [
+      { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'pasar_a_humano', input: { motivo: 'Depósito no acreditado' } }] },
+      { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Un compañero te escribe enseguida.' }] },
+    ];
+    const agent = new ClaudeAgent({ apiKey: async () => 'k', facts: async () => '', client: () => ({ messages: { create: async () => replies.shift() } }) as never });
+    const r = await agent.turn({ conversation: conv, config: cfg, history: [{ from: 'contact', text: 'mi recarga no llegó' }], actions: {} });
+    expect(r).toEqual({ text: 'Un compañero te escribe enseguida.', outcome: 'handoff', note: 'Depósito no acreditado' });
+  });
+
+  it('sin llave lanza (el motor lo convierte en "failed")', async () => {
+    const agent = new ClaudeAgent({ apiKey: async () => undefined, facts: async () => '' });
+    await expect(agent.turn({ conversation: conv, config: cfg, history: [], actions: {} })).rejects.toThrow(/llave/);
+  });
+
+  it('toMessages alterna roles y empieza por el cliente', () => {
+    expect(toMessages([{ from: 'bot', text: 'hola' }, { from: 'contact', text: 'a' }, { from: 'contact', text: 'b' }, { from: 'agent', text: 'c' }, { from: 'contact', text: 'd' }])).toEqual([
+      { role: 'user', content: 'a\nb' },
+      { role: 'assistant', content: '[Mensaje de una persona del equipo] c' },
+      { role: 'user', content: 'd' },
+    ]);
   });
 });

@@ -1,0 +1,2 @@
+   0cf8726..ee55e89  main -> main
+ee55e89 web: GamePage restaurada completa con Player simplificado (boton JUGAR -> literal) — build verde

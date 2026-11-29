@@ -1,0 +1,7 @@
+0cf8726 web: player de juego simplificado — un boton JUGAR al literal de Pragmatic (estilo agregador), sin labels demo
+1173c51 hub: launch real abre pagina jugar-literal con conversion fun->COP del proveedor PP
+100b3d1 hub: launchGame modo real abre sistema de tickets del proveedor PP
+pp-estado=200
+game-page=200
+0
+0

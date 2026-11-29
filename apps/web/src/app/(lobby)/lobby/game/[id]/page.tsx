@@ -28,8 +28,12 @@ function Player({ game }: { game: Game }) {
   async function abrir(modo: 'literal' | 'embed') {
     setPlaying(true); setErr(null);
     try {
-      // Modo literal: carga el juego oficial de Pragmatic vía el proveedor PP
-      const r = await api.launch(game.id, modo === 'literal' ? 'real' : 'demo', undefined);
+      const r = await api.launch(game.id, 'real', undefined);
+      // Redirige al runner literal (juego oficial Pragmatic + panel de saldo)
+      if (r.url.includes('/jugar') || r.url.includes('/ticket') || r.url.includes('/real')) {
+        location.href = r.url + (r.url.includes('?') ? '&' : '?') + 'auto=1';
+        return;
+      }
       setLaunch({ url: r.url });
     } catch (e) {
       setErr(errorMessage(e));

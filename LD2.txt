@@ -1,0 +1,1 @@
+launchDemo -> /slot/:id OK

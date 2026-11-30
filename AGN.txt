@@ -1,0 +1,1 @@
+adaptador apunta a /game/:id OK

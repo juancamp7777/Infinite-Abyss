@@ -1,0 +1,13 @@
+    return { url: `${this.apiUrl}/ppslot/${ctx.game.externalId}?${q.toString()}`, externalSessionId: ctx.session.id };
+  }
+
+  /** Cliente oficial de Pragmatic embebido (entretenimiento / fun mode). */
+  async launchDemo(ctx: DemoContext): Promise<{ url: string }> {
+    const q = new URLSearchParams({ language: ctx.language ?? 'es' });
+    if (ctx.returnUrl) q.set('returnUrl', ctx.returnUrl);
+    return { url: `${this.apiUrl}/slot/${ctx.game.externalId}?${q.toString()}` };
+  }
+
+  /** Catálogo del proveedorPP (358+ slots con carátulas oficiales). */
+  async syncCatalog(): Promise<GameDTO[]> {
+    const r = await fetch(`${this.apiUrl}/api/abyss/catalogo`, { signal: AbortSignal.timeout(15000) });

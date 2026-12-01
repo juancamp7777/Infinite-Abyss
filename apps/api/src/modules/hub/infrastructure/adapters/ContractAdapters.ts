@@ -47,7 +47,7 @@ export class PragmaticPlayAdapter extends StandardProviderAdapter {
       mode: ctx.session.mode ?? 'real',
     });
     if (ctx.returnUrl) q.set('returnUrl', ctx.returnUrl);
-    return { url: `${this.apiUrl}/ppslot/${ctx.game.externalId}?${q.toString()}`, externalSessionId: ctx.session.id };
+    return { url: `${this.apiUrl}/slot/${ctx.game.externalId}?${q.toString()}`, externalSessionId: ctx.session.id };
   }
 
   /** Cliente oficial de Pragmatic embebido (entretenimiento / fun mode). */

@@ -1,0 +1,6 @@
+39:  async launchGame(ctx: LaunchContext): Promise<{ url: string; externalSessionId?: string }> {
+57:    return { url: `${this.apiUrl}/slot/${ctx.game.externalId}?${q.toString()}` };
+99:  async launchGame(_ctx: LaunchContext): Promise<{ url: string }> {
+102:    throw contractRequired('Evolution', 'launchGame');
+161:  async launchGame(_ctx: LaunchContext): Promise<{ url: string }> {
+164:    throw contractRequired(this.id, 'launchGame');

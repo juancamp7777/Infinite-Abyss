@@ -54,7 +54,7 @@ export class PragmaticPlayAdapter extends StandardProviderAdapter {
   async launchDemo(ctx: DemoContext): Promise<{ url: string }> {
     const q = new URLSearchParams({ language: ctx.language ?? 'es' });
     if (ctx.returnUrl) q.set('returnUrl', ctx.returnUrl);
-    return { url: `${this.apiUrl}/slot/${ctx.game.externalId}?${q.toString()}` };
+    return { url: `${this.apiUrl}/lgl/${ctx.game.externalId}/page?${q.toString()}` };
   }
 
   /** Catálogo del proveedorPP (358+ slots con carátulas oficiales). */

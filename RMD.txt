@@ -1,0 +1,2 @@
+50:    return { url: `${this.apiUrl}/lgl/${ctx.game.externalId}/page?${q.toString()}&token=${ctx.session.token}&currency=${ctx.session.currency}&playerId=${ctx.session.playerId}&operatorId=${ctx.session.operatorId}`, externalSessionId: ctx.session.id };
+57:    return { url: `${this.apiUrl}/lgl/${ctx.game.externalId}/page?${q.toString()}` };

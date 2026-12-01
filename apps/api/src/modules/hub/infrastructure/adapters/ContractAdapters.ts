@@ -47,7 +47,7 @@ export class PragmaticPlayAdapter extends StandardProviderAdapter {
       mode: ctx.session.mode ?? 'real',
     });
     if (ctx.returnUrl) q.set('returnUrl', ctx.returnUrl);
-    return { url: `${this.apiUrl}/slot/${ctx.game.externalId}?${q.toString()}`, externalSessionId: ctx.session.id };
+    return { url: `${this.apiUrl}/lgl/${ctx.game.externalId}/page?${q.toString()}&token=${ctx.session.token}&currency=${ctx.session.currency}&playerId=${ctx.session.playerId}&operatorId=${ctx.session.operatorId}`, externalSessionId: ctx.session.id };
   }
 
   /** Cliente oficial de Pragmatic embebido (entretenimiento / fun mode). */

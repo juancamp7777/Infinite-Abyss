@@ -61,6 +61,18 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
         ],
       },
+      // Landing B2B (anuncios de Meta): además permite el píxel de Meta. Solo estas páginas; el casino no lo carga.
+      {
+        source: "/:path(plataforma|demo|demo/gracias)",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: baseCsp("'none'")
+              .replace("script-src 'self'", "script-src 'self' https://connect.facebook.net")
+              .replace("connect-src ", "connect-src https://www.facebook.com https://connect.facebook.net "),
+          },
+        ],
+      },
       // Webchat embebible (public/webchat.js) en las webs del operador.
       {
         source: "/webchat",

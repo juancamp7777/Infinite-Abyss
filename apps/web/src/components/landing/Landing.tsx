@@ -2,7 +2,7 @@
 
 import { LanguageSwitcher, useT } from "@/lib/i18n";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { Bot, Brain, Gamepad2, LayoutTemplate, MessagesSquare, Plug, Trophy, Users, Wallet, Workflow, type LucideIcon } from "lucide-react";
+import { Boxes, Brain, LayoutTemplate, MessagesSquare, Plug, ScanLine, ShieldCheck, Trophy, Users, Workflow, type LucideIcon } from "lucide-react";
 import "./landing.css";
 
 /** Profundidad de la fosa de las Marianas: el fondo del scroll. */
@@ -10,17 +10,17 @@ const MAX_DEPTH = 10_994;
 const ZONES: Array<[number, string]> = [[0, "Superficie"], [200, "Zona de luz"], [1000, "Zona crepuscular"], [4000, "Zona abisal"], [6000, "Zona hadal"]];
 
 const MODULES: Array<{ name: string; tag: string; text: string; icon: LucideIcon; color: string }> = [
-  { name: "Sonar", tag: "Inbox omnicanal", text: "WhatsApp, Telegram y el chat del casino en una sola bandeja, con etapas, notas y respuestas rápidas.", icon: MessagesSquare, color: "#3cc8f0" },
+  { name: "Sonar", tag: "Inbox omnicanal", text: "WhatsApp, Telegram y el chat web en una sola bandeja, con etapas, notas y respuestas rápidas.", icon: MessagesSquare, color: "#3cc8f0" },
   { name: "Tide", tag: "Bots y flujos", text: "Editor visual de flujos: bienvenida, registro, depósitos y retiros guiados, sin programar.", icon: Workflow, color: "#7c8cff" },
-  { name: "Pearl", tag: "Caja con IA", text: "Lee comprobantes con IA, los cruza con el banco y acredita solo. El cajero solo revisa lo dudoso.", icon: Wallet, color: "#5effd1" },
+  { name: "Pearl", tag: "Caja con IA", text: "Lee comprobantes con IA, los cruza con el banco y acredita solo. El cajero solo revisa lo dudoso.", icon: ScanLine, color: "#5effd1" },
   { name: "Crew", tag: "Equipo y turnos", text: "Fichaje, turnos, tareas, caja por turno, avisos obligatorios y nómina calculada.", icon: Users, color: "#ffb86b" },
   { name: "Ascend", tag: "Gamificación del staff", text: "XP, ligas e insignias con KPIs reales: tiempo de respuesta, cargas revisadas y checklist.", icon: Trophy, color: "#f4b73f" },
-  { name: "Reef", tag: "Plantillas white-label", text: "Tu casino con tu marca en minutos: plantillas, colores, secciones, SEO y vista previa antes de publicar.", icon: LayoutTemplate, color: "#ff7ad9" },
-  { name: "Abyss Originals", tag: "Juegos propios", text: "Crash, Mines, Plinko, ruleta y más, provably fair, más proveedores y agregadores conectados.", icon: Gamepad2, color: "#ff5f6d" },
-  { name: "Integraciones", tag: "Todo conectado", text: "Claude, proveedores de juegos, pagos cripto y alertas, desde una sola pantalla, cifrado.", icon: Plug, color: "#9be15d" },
+  { name: "Reef", tag: "Plantillas white-label", text: "Tu sitio con tu marca en minutos: plantillas, colores, secciones, SEO y vista previa antes de publicar.", icon: LayoutTemplate, color: "#ff7ad9" },
+  { name: "Catálogo", tag: "Contenido certificado", text: "Juegos propios provably fair y proveedores o agregadores conectados por integración, según tu licencia.", icon: Boxes, color: "#ff5f6d" },
+  { name: "Integraciones", tag: "Todo conectado", text: "Claude, proveedores de contenido, pasarelas de pago y alertas, desde una sola pantalla, cifrado.", icon: Plug, color: "#9be15d" },
 ];
 
-const MARQUEE = ["KYC antes de retirar", "Push en iPhone y Android", "Colombia · México · Argentina", "Próximamente USA e Inglaterra", "Provably fair", "Multi-operador", "Cifrado AES-256", "Cripto y USDT", "Backoffice Abyss Command"];
+const MARQUEE = ["Solo para operadores con licencia", "KYC y verificación de edad", "Colombia · México · Perú", "Juego responsable y autoexclusión", "Multi-operador", "Cifrado AES-256", "Auditoría de cada acción", "Backoffice Abyss Command"];
 
 function zoneFor(m: number) {
   let name = ZONES[0][1];
@@ -91,28 +91,9 @@ function useReveal(root: React.RefObject<HTMLElement | null>) {
   }, [root]);
 }
 
-/** Cuenta hacia arriba cuando la cifra entra en pantalla. */
-function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
-  const ref = useRef<HTMLElement>(null);
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const start = performance.now();
-      const tick = (t: number) => {
-        const k = Math.min(1, (t - start) / 1400);
-        setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
-        if (k < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [to]);
-  return <b ref={ref}>{n.toLocaleString("es")}{suffix}</b>;
+/** Cifra fija (antes animada desde 0: los crawlers y capturas veían "0+"). */
+function Stat({ value }: { value: string }) {
+  return <b>{value}</b>;
 }
 
 const glowFollow = (e: MouseEvent<HTMLElement>) => {
@@ -121,7 +102,9 @@ const glowFollow = (e: MouseEvent<HTMLElement>) => {
   e.currentTarget.style.setProperty("--my", `${((e.clientY - r.top) / r.height) * 100}%`);
 };
 
-export function Landing({ demoUrl, contactUrl }: { demoUrl: string; contactUrl: string }) {
+const DEMO = "/demo";
+
+export function Landing() {
   const { t } = useT();
   const root = useRef<HTMLDivElement>(null);
   const depth = useRef(0);
@@ -170,21 +153,24 @@ export function Landing({ demoUrl, contactUrl }: { demoUrl: string; contactUrl: 
       <nav className="lx-nav" aria-label={t("Principal")}>
         <span className="lx-logo">INFINITE <b>ABYSS</b></span>
         <LanguageSwitcher compact className="lx-lang ml-auto mr-2 items-center" />
-        <a href={contactUrl} className="lx-btn lx-btn-gold">{t("Quiero mi casino")}</a>
+        <a href={DEMO} className="lx-btn lx-btn-gold">{t("Solicitar demo")}</a>
       </nav>
 
       <main>
         <section className="lx-section lx-hero" data-reveal data-depth="0">
           <div>
-            <p className="lx-kicker lx-reveal" style={i(0)}>{t("Plataforma de casino online · todo en uno")}</p>
+            <p className="lx-kicker lx-reveal" style={i(0)}>{t("Software B2B para operadores de iGaming")}</p>
             <h1 className="lx-title lx-reveal" style={i(1)}><span>{t("Infinite")}</span><span>{t("Abyss")}</span></h1>
             <p className="lx-lead lx-reveal" style={i(2)}>
-              {t("Casino, cajero con IA, CRM, bots, equipo y marca propia en una sola plataforma. Lánzate en días, no en meses. Baja y mira hasta dónde llega.")}
+              {t("Panel de gestión, conciliación de pagos con IA, CRM omnicanal, bots, equipo y marca propia en una sola plataforma para tu operación.")}
             </p>
             <div className="lx-cta lx-reveal" style={i(3)}>
-              <a href={demoUrl} className="lx-btn lx-btn-gold">{t("Ver el casino en vivo")}</a>
+              <a href={DEMO} className="lx-btn lx-btn-gold">{t("Solicitar demo")}</a>
               <a href="#planes" className="lx-btn lx-btn-ghost">{t("Ver planes")}</a>
             </div>
+            <p className="lx-lead lx-reveal" style={{ ...i(3), display: "flex", gap: ".5rem", alignItems: "center", justifyContent: "center", fontSize: ".95rem" }}>
+              <ShieldCheck aria-hidden className="h-5 w-5" />{t("Operación con licencia o con operador licenciado.")}
+            </p>
             <p className="lx-scroll lx-reveal" style={i(4)}>{t("DESCIENDE")}</p>
           </div>
         </section>
@@ -197,33 +183,33 @@ export function Landing({ demoUrl, contactUrl }: { demoUrl: string; contactUrl: 
           <div className="lx-wrap">
             <p className="lx-kicker lx-reveal">{t("−200 m · Zona de luz")}</p>
             <h2 className="lx-h2 lx-reveal" style={i(1)}>{t("Dos formas de entrar al abismo.")}</h2>
-            <p className="lx-lead lx-reveal" style={i(2)}>{t("Empieza con un casino listo para vender o llévate la operación completa: atención, caja, equipo y marketing.")}</p>
+            <p className="lx-lead lx-reveal" style={i(2)}>{t("Empieza con la plataforma de marca blanca o llévate la operación completa: atención, conciliación, equipo y marketing.")}</p>
             <div className="lx-plans">
               <article className="lx-plan lx-reveal" style={i(3)} onMouseMove={glowFollow}>
-                <span className="lx-tag">{t("Casino listo")}</span>
-                <h3>{t("Tu casino, tu marca")}</h3>
-                <p className="lx-lead">{t("Elige una plantilla, pon tu logo y tus colores, y abre.")}</p>
+                <span className="lx-tag">{t("Marca blanca")}</span>
+                <h3>{t("Tu plataforma, tu marca")}</h3>
+                <p className="lx-lead">{t("Elige una plantilla, pon tu logo y tus colores, y opera bajo tu licencia.")}</p>
                 <ul>
                   <li>{t("Plantillas Reef: Golden, Emerald, Royal y Abyss")}</li>
-                  <li>{t("Abyss Originals y proveedores de juegos")}</li>
-                  <li>{t("Registro, KYC, depósitos y retiros")}</li>
+                  <li>{t("Integración con proveedores de contenido")}</li>
+                  <li>{t("Registro, KYC y verificación de edad")}</li>
                   <li>{t("Backoffice Abyss Command")}</li>
                   <li>{t("Tu dominio, SEO y app instalable")}</li>
                 </ul>
-                <a href={contactUrl} className="lx-btn lx-btn-ghost">{t("Pedir precio")}</a>
+                <a href={DEMO} className="lx-btn lx-btn-ghost">{t("Solicitar demo")}</a>
               </article>
               <article className="lx-plan lx-plan-gold lx-reveal" style={i(4)} onMouseMove={glowFollow}>
                 <span className="lx-tag">{t("Kit completo")}</span>
                 <h3>{t("Toda la operación")}</h3>
-                <p className="lx-lead">{t("Todo lo del casino listo, más las herramientas para operarlo.")}</p>
+                <p className="lx-lead">{t("La plataforma de marca blanca, más las herramientas para operarla.")}</p>
                 <ul>
                   <li>{t("Sonar: WhatsApp, Telegram y chat en una bandeja")}</li>
                   <li>{t("Tide: bots y flujos sin programar")}</li>
-                  <li>{t("Pearl: cajero con IA que acredita solo")}</li>
+                  <li>{t("Pearl: conciliación de comprobantes con IA")}</li>
                   <li>{t("Crew y Ascend: turnos, nómina y gamificación")}</li>
                   <li>{t("Nautilus: un operador IA que vigila 24/7")}</li>
                 </ul>
-                <a href={contactUrl} className="lx-btn lx-btn-gold">{t("Quiero el kit completo")}</a>
+                <a href={DEMO} className="lx-btn lx-btn-gold">{t("Solicitar demo")}</a>
               </article>
             </div>
           </div>
@@ -252,10 +238,10 @@ export function Landing({ demoUrl, contactUrl }: { demoUrl: string; contactUrl: 
             <h2 className="lx-h2 lx-reveal" style={i(1)}>{t("Presión de fondo marino. Cero grietas.")}</h2>
             <p className="lx-lead lx-reveal" style={i(2)}>{t("Construida para operar de verdad: cada cambio pasa cientos de pruebas antes de salir.")}</p>
             <div className="lx-stats">
-              <div className="lx-stat lx-reveal" style={i(3)}><Counter to={600} suffix="+" /><span>{t("pruebas automáticas en cada cambio")}</span></div>
-              <div className="lx-stat lx-reveal" style={i(4)}><Counter to={8} /><span>{t("módulos conectados entre sí")}</span></div>
-              <div className="lx-stat lx-reveal" style={i(5)}><Counter to={256} /><span>{t("bits de cifrado AES para cada llave")}</span></div>
-              <div className="lx-stat lx-reveal" style={i(6)}><Counter to={24} suffix="/7" /><span>{t("vigilancia con Nautilus")}</span></div>
+              <div className="lx-stat lx-reveal" style={i(3)}><Stat value="600+" /><span>{t("pruebas automáticas en cada cambio")}</span></div>
+              <div className="lx-stat lx-reveal" style={i(4)}><Stat value="8" /><span>{t("módulos conectados entre sí")}</span></div>
+              <div className="lx-stat lx-reveal" style={i(5)}><Stat value="256" /><span>{t("bits de cifrado AES para cada llave")}</span></div>
+              <div className="lx-stat lx-reveal" style={i(6)}><Stat value="24/7" /><span>{t("vigilancia con Nautilus")}</span></div>
             </div>
           </div>
         </section>
@@ -266,18 +252,17 @@ export function Landing({ demoUrl, contactUrl }: { demoUrl: string; contactUrl: 
             <div className="lx-eye lx-reveal" style={i(1)} aria-hidden />
             <h2 className="lx-h2 lx-reveal" style={i(2)}>{t("Aquí abajo vive Nautilus.")}</h2>
             <p className="lx-lead lx-reveal" style={i(3)}>
-              {t("Un operador con inteligencia artificial que mira tu casino sin parpadear: detecta fraude y abuso de bonos, responde a jugadores, avisa caídas y te manda el resumen del día. Lo que mueve dinero, siempre te lo pregunta.")}
+              {t("Un operador con inteligencia artificial que vigila tu operación sin parpadear: detecta fraude y abuso de bonos, responde a usuarios, avisa caídas y te manda el resumen del día. Toda acción sensible requiere aprobación humana.")}
             </p>
             <div className="lx-cta lx-reveal" style={i(4)}>
-              <a href={contactUrl} className="lx-btn lx-btn-gold"><Brain aria-hidden className="h-5 w-5" />{t("Toca fondo con nosotros")}</a>
-              <a href={demoUrl} className="lx-btn lx-btn-ghost"><Bot aria-hidden className="h-5 w-5" />{t("Probar la demo")}</a>
+              <a href={DEMO} className="lx-btn lx-btn-gold"><Brain aria-hidden className="h-5 w-5" />{t("Solicitar demo")}</a>
             </div>
           </div>
         </section>
       </main>
 
       <footer className="lx-footer">
-        <span>© {new Date().getFullYear()} Infinite Abyss · Software para operadores con licencia.</span>
+        <span>© {new Date().getFullYear()} Infinite Abyss · Software B2B para operadores con licencia o con operador licenciado.</span>
         <span>{t("Juego responsable · +18")}</span>
         <LanguageSwitcher />
       </footer>

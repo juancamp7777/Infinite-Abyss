@@ -264,6 +264,7 @@ export const NAV: NavItem[] = [
   { href: "/reports", label: "Reportes", roles: ADMINS, section: "Principal" },
   { href: "/integrations", label: "Integraciones", roles: ADMINS, section: "Principal" },
   { href: "/nautilus", label: "Nautilus · Operador IA", roles: ADMINS, section: "Principal" },
+  { href: "/demos", label: "Solicitudes de demo", roles: ["PLATFORM_ADMIN"], section: "Principal" },
   { href: "/security", label: "Mi seguridad", roles: ALL, section: "Principal" },
 ];
 

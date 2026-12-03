@@ -20,6 +20,7 @@ import { crewModule } from './crew';
 import { reefModule } from './reef';
 import { nautilusModule } from './nautilus';
 import { leviathanModule } from './leviathan';
+import { salesModule } from './sales';
 
 export { captureRawBody } from './hub';
 export type { ModuleDeps, NymfoModule } from './shared/module';
@@ -42,6 +43,7 @@ export const ALL_MODULES: NymfoModule[] = [
   reefModule,
   nautilusModule,
   leviathanModule,
+  salesModule,
 ];
 
 export type RegisterModulesDeps = Omit<ModuleDeps, 'services' | 'catalog' | 'betGuard' | 'segments'> & {

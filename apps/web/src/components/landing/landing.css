@@ -129,3 +129,24 @@
   .lx *, .lx *::before, .lx *::after { animation: none !important; transition: none !important; }
   .lx-reveal { opacity: 1; transform: none; filter: none; }
 }
+
+/* Aviso de cookies (páginas B2B) */
+.lx-cookies { position: fixed; z-index: 60; left: 1rem; right: 1rem; bottom: 1rem; max-width: 40rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: center; justify-content: space-between; padding: 1rem 1.2rem; border-radius: 1rem; background: rgb(6 18 31 / .96); border: 1px solid rgb(120 180 230 / .25); color: #d6e6f5; font-size: .9rem; box-shadow: 0 20px 60px -20px #000; }
+.lx-cookies p { margin: 0; flex: 1 1 18rem; }
+.lx-cookies a { text-decoration: underline; }
+.lx-cookies div { display: flex; gap: .6rem; }
+.lx-cookies .lx-btn { padding: .55rem 1.1rem; font-size: .85rem; }
+
+/* Formulario de demo */
+.lx-form-page { min-height: 100vh; padding: 5.5rem 1rem 3rem; }
+.lx-form { max-width: 36rem; margin: 0 auto; display: grid; gap: 1rem; }
+.lx-form label { display: grid; gap: .35rem; font-size: .9rem; color: #b9cde0; }
+.lx-form input, .lx-form select, .lx-form textarea { width: 100%; padding: .8rem .9rem; border-radius: .7rem; background: rgb(255 255 255 / .06); border: 1px solid rgb(160 200 240 / .22); color: #eef6ff; font-size: 1rem; }
+.lx-form select option { color: #0b1724; }
+.lx-form input:focus, .lx-form select:focus, .lx-form textarea:focus { outline: 2px solid var(--lx-gold); outline-offset: 1px; }
+.lx-form .lx-row { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
+@media (max-width: 560px) { .lx-form .lx-row { grid-template-columns: 1fr; } }
+.lx-form .lx-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.lx-form .lx-err { color: #ff8a8a; font-size: .9rem; }
+.lx-form button[disabled] { opacity: .6; cursor: wait; }
+.lx-note { font-size: .82rem; color: #8fa8bf; max-width: 36rem; margin: 1.5rem auto 0; }

@@ -2089,3 +2089,26 @@ model LevSettings {
 
   @@map("lev_settings")
 }
+
+/// Solicitudes de demo de la web comercial (/demo): operadores interesados en la plataforma.
+model DemoRequest {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  company   String
+  /// CO | MX | PE | OTHER
+  country   String
+  /// licensed | in_progress | none
+  license   String
+  whatsapp  String
+  email     String
+  comments  String?
+  /// utm_source / campaña de origen, si vino en la URL.
+  source    String?
+  ip        String?
+  /// new | contacted | closed
+  status    String   @default("new")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("demo_requests")
+}

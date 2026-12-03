@@ -20,4 +20,4 @@ export function b2bMetadata(path: string, title: string, description = B2B_DESCR
 }
 
 /** Píxel de Meta (cuenta publicitaria ZENTRIX). Es público por diseño; vacío = píxel apagado. */
-export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "";
+export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "1194333222363454";

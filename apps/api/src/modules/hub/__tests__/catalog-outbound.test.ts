@@ -49,7 +49,10 @@ describe('Hub · catálogo', () => {
 
     const pop = await api(h.base, 'GET', '/hub/v1/games?sort=popular&pageSize=2');
     expect(pop.body.items.map((g: any) => g.id)).toEqual(['nymfo-crash', 'nymfo-starfall']);
-    expect(pop.body.total).toBe(21);
+    // Base: 9 de Studios + 12 del MockProvider, más los empaquetados (Ruby Play) que
+    // auto-sincroniza el arranque — el total se calcula dinámicamente para no acoplarse.
+    const rb = await api(h.base, 'GET', '/hub/v1/games?provider=ruby-play&pageSize=1');
+    expect(pop.body.total).toBe(21 + (rb.body.total ?? 0));
 
     const az = await api(h.base, 'GET', '/hub/v1/games?sort=az&pageSize=100');
     const titles = az.body.items.map((g: any) => g.title);

@@ -57,7 +57,7 @@ const extras = (m: Money) => [
 const RULES = [
   "En Completo y Básico se entrega compilado, con llave de licencia que se renueva con el mantenimiento. Nunca el código fuente.",
   "Al comprar declaras en qué países operas y aceptas los términos («cumplo la regulación de esos países»).",
-  "Si se opera sin licencia donde se exige, se cortan actualizaciones y soporte.",
+  "¿Aún no tienes licencia? Contáctanos y te mostramos las opciones posibles para operar: licencia propia o alianza con un operador licenciado.",
   "Precios más IVA según el país.",
 ];
 const launch = (m: Money) => [

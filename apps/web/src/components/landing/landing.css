@@ -150,3 +150,10 @@
 .lx-form .lx-err { color: #ff8a8a; font-size: .9rem; }
 .lx-form button[disabled] { opacity: .6; cursor: wait; }
 .lx-note { font-size: .82rem; color: #8fa8bf; max-width: 36rem; margin: 1.5rem auto 0; }
+
+/* Tres modelos de precio */
+.lx-plans-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.lx-plan-info { margin-top: 1.25rem; }
+.lx-plan-info h3 { font-size: 1.35rem; }
+.lx-price { font-size: 1.45rem; font-weight: 800; color: var(--lx-gold); margin-top: 1rem; }
+.lx-terms { font-size: .88rem; color: var(--lx-muted); margin-top: .35rem; }

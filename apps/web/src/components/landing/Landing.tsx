@@ -22,6 +22,47 @@ const MODULES: Array<{ name: string; tag: string; text: string; icon: LucideIcon
 
 const MARQUEE = ["Solo para operadores con licencia", "KYC y verificación de edad", "Colombia · México · Perú", "Juego responsable y autoexclusión", "Multi-operador", "Cifrado AES-256", "Auditoría de cada acción", "Backoffice Abyss Command"];
 
+type Plan = { tag: string; name: string; who: string; price: string; terms: string; items: string[]; note: string; gold?: boolean };
+const PLANS: Plan[] = [
+  {
+    tag: "1 · Alojado", name: "Infinite Abyss Cloud", gold: true,
+    who: "Para operadores que quieren todo resuelto: nosotros lo alojamos, lo mantenemos y lo operamos técnicamente.",
+    price: "$5.000 de entrada + 8 % del NGR", terms: "Mínimo $1.500 al mes · contrato de 12 meses",
+    items: ["Plataforma completa con Pearl, Nautilus y Sonar", "Hosting y monitoreo 24/7", "Integración con tus pasarelas", "Migración básica", "Actualizaciones y soporte prioritario"],
+    note: "Requiere licencia vigente del país donde operas, verificada antes de salir al público: conectamos pagos y juegos. El NGR se mide con los datos de la plataforma.",
+  },
+  {
+    tag: "2 · Lo alojas tú", name: "Completo",
+    who: "Para empresas con equipo técnico que quieren la plataforma completa en sus propios servidores.",
+    price: "Pago único de $15.000", terms: "Rango $10.000–$25.000 según módulos + mantenimiento anual del 18 % (~$2.700 al año). Sin porcentaje de tus ganancias.",
+    items: ["Plataforma completa con todos los módulos", "Instalación asistida", "Documentación", "Actualizaciones y soporte mientras pagues el mantenimiento"],
+    note: "Tú consigues tus propios servidores, pasarelas de pago y proveedores de juegos.",
+  },
+  {
+    tag: "3 · Lo alojas tú", name: "Básico",
+    who: "La puerta de entrada económica.",
+    price: "Pago único de $2.500", terms: "+ mantenimiento anual obligatorio de $1.000. Sin porcentaje.",
+    items: ["La plataforma base", "Soporte por correo con un límite de horas al año; lo que pase de ahí se cobra", "Puedes pasar al Completo pagando la diferencia"],
+    note: "No incluye Nautilus (antifraude), Pearl (conciliación) ni marca blanca completa.",
+  },
+];
+const EXTRAS = [
+  "Marca blanca completa (logo, diseño, dominio): desde $3.000",
+  "Integraciones especiales o migraciones grandes: según cotización",
+  "Desarrollos a medida: por proyecto",
+  "Montaje llave en mano (te dejamos el casino listo, solo en Cloud): desde $20.000 de entrada y 12 % del NGR",
+];
+const RULES = [
+  "En Completo y Básico se entrega compilado, con llave de licencia que se renueva con el mantenimiento. Nunca el código fuente.",
+  "Al comprar declaras en qué países operas y aceptas los términos («cumplo la regulación de esos países»).",
+  "Si se opera sin licencia donde se exige, se cortan actualizaciones y soporte.",
+  "Precios más IVA según el país.",
+];
+const LAUNCH = [
+  "Fundadores (Cloud, primeros 3 a 5 operadores): entrada a mitad de precio o en 3 cuotas, a cambio de un caso de estudio y una referencia.",
+  "Piloto de 60 días a $1.000 al mes, que luego se descuenta de la entrada.",
+];
+
 function zoneFor(m: number) {
   let name = ZONES[0][1];
   for (const [d, z] of ZONES) if (m >= d) name = z;
@@ -182,35 +223,26 @@ export function Landing() {
         <section id="planes" className="lx-section" data-reveal data-depth="200">
           <div className="lx-wrap">
             <p className="lx-kicker lx-reveal">{t("−200 m · Zona de luz")}</p>
-            <h2 className="lx-h2 lx-reveal" style={i(1)}>{t("Dos formas de entrar al abismo.")}</h2>
-            <p className="lx-lead lx-reveal" style={i(2)}>{t("Empieza con la plataforma de marca blanca o llévate la operación completa: atención, conciliación, equipo y marketing.")}</p>
-            <div className="lx-plans">
-              <article className="lx-plan lx-reveal" style={i(3)} onMouseMove={glowFollow}>
-                <span className="lx-tag">{t("Marca blanca")}</span>
-                <h3>{t("Tu plataforma, tu marca")}</h3>
-                <p className="lx-lead">{t("Elige una plantilla, pon tu logo y tus colores, y opera bajo tu licencia.")}</p>
-                <ul>
-                  <li>{t("Plantillas Reef: Golden, Emerald, Royal y Abyss")}</li>
-                  <li>{t("Integración con proveedores de contenido")}</li>
-                  <li>{t("Registro, KYC y verificación de edad")}</li>
-                  <li>{t("Backoffice Abyss Command")}</li>
-                  <li>{t("Tu dominio, SEO y app instalable")}</li>
-                </ul>
-                <a href={DEMO} className="lx-btn lx-btn-ghost">{t("Solicitar demo")}</a>
-              </article>
-              <article className="lx-plan lx-plan-gold lx-reveal" style={i(4)} onMouseMove={glowFollow}>
-                <span className="lx-tag">{t("Kit completo")}</span>
-                <h3>{t("Toda la operación")}</h3>
-                <p className="lx-lead">{t("La plataforma de marca blanca, más las herramientas para operarla.")}</p>
-                <ul>
-                  <li>{t("Sonar: WhatsApp, Telegram y chat en una bandeja")}</li>
-                  <li>{t("Tide: bots y flujos sin programar")}</li>
-                  <li>{t("Pearl: conciliación de comprobantes con IA")}</li>
-                  <li>{t("Crew y Ascend: turnos, nómina y gamificación")}</li>
-                  <li>{t("Nautilus: un operador IA que vigila 24/7")}</li>
-                </ul>
-                <a href={DEMO} className="lx-btn lx-btn-gold">{t("Solicitar demo")}</a>
-              </article>
+            <h2 className="lx-h2 lx-reveal" style={i(1)}>{t("Tres formas de entrar al abismo.")}</h2>
+            <p className="lx-lead lx-reveal" style={i(2)}>{t("Se diferencian por qué incluye y quién aloja la plataforma.")}</p>
+            <div className="lx-plans lx-plans-3">
+              {PLANS.map((p, k) => (
+                <article key={p.name} className={`lx-plan lx-reveal${p.gold ? " lx-plan-gold" : ""}`} style={i(k + 3)} onMouseMove={glowFollow}>
+                  <span className="lx-tag">{t(p.tag)}</span>
+                  <h3>{t(p.name)}</h3>
+                  <p className="lx-lead">{t(p.who)}</p>
+                  <p className="lx-price">{t(p.price)}</p>
+                  <p className="lx-terms">{t(p.terms)}</p>
+                  <ul>{p.items.map((x) => <li key={x}>{t(x)}</li>)}</ul>
+                  <p className="lx-terms">{t(p.note)}</p>
+                  <a href={DEMO} className={`lx-btn ${p.gold ? "lx-btn-gold" : "lx-btn-ghost"}`}>{t("Solicitar demo")}</a>
+                </article>
+              ))}
+            </div>
+            <div className="lx-plans lx-plans-3 lx-plan-info">
+              <article className="lx-plan lx-reveal" style={i(6)}><h3>{t("Extras")}</h3><p className="lx-terms">{t("Con precio aparte, en cualquier modelo.")}</p><ul>{EXTRAS.map((x) => <li key={x}>{t(x)}</li>)}</ul></article>
+              <article className="lx-plan lx-reveal" style={i(7)}><h3>{t("Reglas para los tres")}</h3><ul>{RULES.map((x) => <li key={x}>{t(x)}</li>)}</ul></article>
+              <article className="lx-plan lx-plan-gold lx-reveal" style={i(8)}><h3>{t("Primeros clientes")}</h3><ul>{LAUNCH.map((x) => <li key={x}>{t(x)}</li>)}</ul><a href={DEMO} className="lx-btn lx-btn-gold">{t("Solicitar demo")}</a></article>
             </div>
           </div>
         </section>

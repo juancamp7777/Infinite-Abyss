@@ -4,6 +4,7 @@ import type { ProviderAdapter } from '../../domain/ProviderAdapter';
 import { InMemoryNonceStore, type NonceStore } from '../../domain/replayGuard';
 import { ApiMaticAdapter } from './aggregators/ApiMaticAdapter';
 import { ApiSlotsAdapter } from './aggregators/ApiSlotsAdapter';
+import { MULTI_MIRROR_ID, MultiMirrorAdapter } from './aggregators/MultiMirrorAdapter';
 import { EvolutionAdapter, GenericAggregatorAdapter, PragmaticPlayAdapter } from './ContractAdapters';
 import { MockProviderAdapter } from './MockProviderAdapter';
 import { NymfoStudiosAdapter } from './NymfoStudiosAdapter';
@@ -90,6 +91,12 @@ export function buildExternalAdapters(env: NodeJS.ProcessEnv, deps: { logger: Mo
     adapters.push(apiSlots);
     aggregators.push({ id: apiSlots.id, name: 'API-Slots' });
     logger.info('hub: API-Slots habilitado');
+  }
+  const multiMirror = MultiMirrorAdapter.fromEnv(env);
+  if (multiMirror) {
+    adapters.push(multiMirror);
+    aggregators.push({ id: MULTI_MIRROR_ID, name: 'Mirror Multi-Estudio' });
+    logger.info('hub: Mirror multi-estudio habilitado', { base: multiMirror.baseUrl });
   }
   return { adapters, aggregators };
 }

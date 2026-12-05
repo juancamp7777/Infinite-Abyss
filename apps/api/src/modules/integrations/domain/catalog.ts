@@ -88,6 +88,14 @@ export const INTEGRATIONS: IntegrationDef[] = [
     ],
   },
 
+  {
+    key: 'multi-mirror', category: 'games', name: 'Mirror multi-estudio', description: 'Runner propio (juego dentro del dominio del casino) con catálogo de muchos estudios: al conectarlo se descarga su catálogo completo.', scope: 'platform', readiness: 'live', test: 'catalog',
+    fields: [
+      { name: 'apiUrl', label: 'URL del mirror', required: true, url: true, env: 'HUB_MULTIMIRROR_API_URL', placeholder: 'https://…' },
+      { name: 'secret', label: 'Secreto de wallet (HMAC)', secret: true, env: 'HUB_PROVIDER_MULTI_MIRROR_SECRET' },
+    ],
+  },
+
   // ───── Pagos (cada casino con su cuenta) ─────
   {
     key: 'bold', category: 'payments', name: 'Bold (PSE, Nequi, tarjetas)',

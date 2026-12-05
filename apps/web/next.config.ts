@@ -34,6 +34,8 @@ const baseCsp = (frameAncestors: string) =>
     `connect-src ${connectSrc.join(" ")}`,
     `frame-src ${["'self'", ...(apiOrigin ? [apiOrigin] : []), ...frameOrigins].join(" ")}`,
     `frame-ancestors ${frameAncestors}`,
+    // Beacon público de Cloudflare (Web Analytics) cuando el sitio va detrás de la naranja.
+    ...(isProd ? [`script-src-elem 'self' 'unsafe-inline' https://static.cloudflareinsights.com`] : []),
   ].join("; ");
 
 const commonHeaders = [

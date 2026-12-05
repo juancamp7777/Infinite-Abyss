@@ -181,6 +181,9 @@ export function createHubRouter(ctx: HubRouterContext): Router {
     asyncHandler(async (req, res) => {
       const body = parse(launchBody, req.body);
       const gameId = String(req.params.id);
+      // INVITADO / FALLBACK: el juego SIEMPRE abre. Sin sesión no se tira 401:
+      // se baja a demo (el propio agregador corre en nuestro dominio con saldo simulado).
+      if (body.mode === 'real' && !req.principal) body.mode = 'demo';
       if (body.mode === 'real') {
         if (!req.principal) throw new HttpError(401, 'UNAUTHORIZED', 'Inicia sesión para jugar con dinero real');
         const { operatorId, playerId } = requirePlayer(req);

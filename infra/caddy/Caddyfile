@@ -31,8 +31,9 @@
 
 # Las rutas de administración del API (login y paneles del backoffice, /…/admin/…) solo existen en BACKOFFICE_DOMAIN,
 # que va detrás de Cloudflare Access. En el casino y en la API pública responden 404 (sin distinguir mayúsculas).
+# IMPORTANTE: las PÚBLICAS del módulo backoffice (/api-proxy/backoffice/v1/public/*, la skin del lobby) SÍ sirven aquí.
 (solo_publico) {
-	@admin_api path_regexp (?i)/(api/)?backoffice(/|$)|/admin(/|$)
+	@admin_api path_regexp (?i)backoffice/v1/admin(/|$)|/admin(/|$)
 	respond @admin_api 404
 }
 

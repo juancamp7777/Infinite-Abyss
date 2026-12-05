@@ -15,7 +15,8 @@ import type { Game } from '@/lib/lobby/types';
 
 const VOL: Record<string, string> = { low: 'Baja', medium: 'Media', high: 'Alta', very_high: 'Muy alta' };
 
-/** Player simplificado estilo agregador: un botón JUGAR → el juego literal de Pragmatic. */
+/** Modos de apertura: el jugador con sesión apuesta real; el invitado (o si el real falla) entra al juego igual,
+ *  con la cadena propia del casino (frame nuestro → juego adentro) y saldo simulado del runner. */
 function Player({ game }: { game: Game }) {
   const { t } = useT();
   const { status } = useAuth();
@@ -25,32 +26,38 @@ function Player({ game }: { game: Game }) {
   const box = useRef<HTMLDivElement>(null);
   const fav = useFavorites();
 
-  async function abrir(modo: 'literal' | 'embed') {
+  async function abrir(modoPreferido: 'real' | 'demo') {
     setPlaying(true); setErr(null);
-    try {
-      const r = await api.launch(game.id, 'real', undefined);
-      // Redirige al runner literal (juego oficial Pragmatic + panel de saldo)
-      if (r.url.includes('/jugar') || r.url.includes('/ticket') || r.url.includes('/real')) {
-        location.href = r.url + (r.url.includes('?') ? '&' : '?') + 'auto=1';
+    const modos = modoPreferido === 'demo' ? (['demo'] as const) : status === 'authenticated' ? (['real', 'demo'] as const) : (['demo', 'real'] as const);
+    let ultimo = '';
+    for (const modo of modos) {
+      try {
+        const r = await api.launch(game.id, modo, undefined);
+        // Runner propio (estilo ruso) o sesión real: el juego vive SIEMPRE en nuestro origen.
+        if (r.url.includes('/jugar') || r.url.includes('/ticket') || r.url.includes('/real')) {
+          location.href = r.url + (r.url.includes('?') ? '&' : '?') + 'auto=1';
+          return;
+        }
+        setLaunch({ url: r.url });
         return;
+      } catch (e) {
+        ultimo = errorMessage(e);
       }
-      setLaunch({ url: r.url });
-    } catch (e) {
-      setErr(errorMessage(e));
-      setPlaying(false);
     }
+    setErr(ultimo);
+    setPlaying(false);
   }
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {!playing && (
-          <button type="button" onClick={() => abrir('literal')} className="px-6 py-2 rounded-lg nf-btn-primary font-bold text-base flex items-center gap-2">
+          <button type="button" onClick={() => abrir('real')} className="px-6 py-2 rounded-lg nf-btn-primary font-bold text-base flex items-center gap-2">
             <Play aria-hidden className="h-5 w-5" />{t("Jugar")}
           </button>
         )}
-        {!playing && game.hasDemo && (
-          <button type="button" onClick={() => abrir('embed')} className="nf-btn">{t("Ver juego")} </button>
+        {!playing && (
+          <button type="button" onClick={() => abrir('demo')} className="nf-btn">{t("Ver juego")} </button>
         )}
         <button type="button" className="nf-btn flex items-center gap-1" onClick={() => fav.toggle(game.id)} aria-pressed={fav.has(game.id)}><Heart aria-hidden className="h-4 w-4" fill={fav.has(game.id) ? 'currentColor' : 'none'} />{t("Favorito")}</button>
         {playing && <button type="button" className="nf-btn ml-auto flex items-center gap-1" onClick={() => box.current?.requestFullscreen?.().catch(() => {})}><Maximize2 aria-hidden className="h-4 w-4" />{t("Pantalla completa")}</button>}
@@ -58,7 +65,7 @@ function Player({ game }: { game: Game }) {
       <div ref={box} className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black sm:aspect-video">
         {!playing && (
           <div className="absolute inset-0 grid place-items-center" style={{ background: 'radial-gradient(ellipse at center,#1a1006 0%,#000 70%)' }}>
-            <button onClick={() => abrir('literal')} className="group cursor-pointer">
+            <button onClick={() => abrir('real')} className="group cursor-pointer">
               <div className="rounded-2xl border-4 border-amber-400 shadow-2xl transition-transform group-hover:scale-105 overflow-hidden">
                 {game.images?.thumb
                   ? <img src={game.images.thumb} alt={game.title} className="w-64 h-36 object-cover" />

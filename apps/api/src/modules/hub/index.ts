@@ -68,6 +68,22 @@ export async function createHub(deps: ModuleDeps, repos?: HubRepositories) {
   };
   await ensureAggregators(adapters.aggregators);
 
+  // Proveedores empaquetados (autoSync): si aún no tienen juegos, se sincronizan al arrancar
+  // (Ruby Play viaja con la API; no depende de servicios externos ni de pulsos manuales).
+  for (const agg of adapters.aggregators) {
+    if (!agg.autoSync) continue;
+    try {
+      const juegosActuales = await catalog.listGames({ provider: agg.id, pageSize: 1 });
+      if ((juegosActuales.total ?? 0) > 0) continue;
+      const adapter = adapters.registry.get(agg.id);
+      if (!adapter) continue;
+      const resumen = await catalog.syncProvider(agg.id, await adapter.syncCatalog());
+      deps.logger.info(`hub: catálogo inicial de ${agg.name} sincronizado`, { ...resumen });
+    } catch (e) {
+      deps.logger.warn(`hub: no se pudo sincronizar ${agg.name} al arrancar`, { error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
   // Recarga en vivo de los proveedores externos al conectarlos o quitarlos en Integraciones.
   let externalIds = adapters.registry.list().map((a) => a.id).filter((id) => id !== adapters.studios.id && id !== adapters.mock?.id);
   const providers: HubProvidersControl = {

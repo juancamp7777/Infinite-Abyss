@@ -5,6 +5,7 @@ import { InMemoryNonceStore, type NonceStore } from '../../domain/replayGuard';
 import { ApiMaticAdapter } from './aggregators/ApiMaticAdapter';
 import { ApiSlotsAdapter } from './aggregators/ApiSlotsAdapter';
 import { MULTI_MIRROR_ID, MultiMirrorAdapter } from './aggregators/MultiMirrorAdapter';
+import { RUBY_PLAY_ID, RubyPlayAdapter } from './aggregators/RubyPlayAdapter';
 import { EvolutionAdapter, GenericAggregatorAdapter, PragmaticPlayAdapter } from './ContractAdapters';
 import { MockProviderAdapter } from './MockProviderAdapter';
 import { NymfoStudiosAdapter } from './NymfoStudiosAdapter';
@@ -34,8 +35,9 @@ export interface BuiltAdapters {
   registry: ProviderAdapterRegistry;
   studios: NymfoStudiosAdapter;
   mock?: MockProviderAdapter;
+  rubyPlay: RubyPlayAdapter;
   /** Agregadores configurados (API-Matic, API-Slots): se dan de alta en el catálogo al arrancar. */
-  aggregators: Array<{ id: string; name: string }>;
+  aggregators: Array<{ id: string; name: string; autoSync?: boolean }>;
 }
 
 const silent: ModuleLogger = { info: () => undefined, warn: () => undefined, error: () => undefined };
@@ -55,6 +57,10 @@ export function buildAdapters(env: NodeJS.ProcessEnv, deps: { logger?: ModuleLog
   const studios = new NymfoStudiosAdapter(env.HUB_STUDIO_LAUNCH_PATH || '/studio');
   registry.register(studios);
 
+  // Ruby Play: proveedor empaquetado (catálogo viaja con la API) — siempre presente.
+  const rubyPlay = RubyPlayAdapter.fromEnv(env, { logger });
+  registry.register(rubyPlay);
+
   let mock: MockProviderAdapter | undefined;
   const isProd = env.NODE_ENV === 'production';
   if (!isProd || env.HUB_MOCK_PROVIDER === '1') {
@@ -66,7 +72,16 @@ export function buildAdapters(env: NodeJS.ProcessEnv, deps: { logger?: ModuleLog
 
   const external = buildExternalAdapters(env, { logger, nonces });
   for (const a of external.adapters) registry.register(a);
-  return { registry, studios, mock, aggregators: external.aggregators };
+  return {
+    registry,
+    studios,
+    mock,
+    rubyPlay,
+    aggregators: [
+      ...external.aggregators,
+      { id: RUBY_PLAY_ID, name: 'Ruby Play', autoSync: true },
+    ],
+  };
 }
 
 /**

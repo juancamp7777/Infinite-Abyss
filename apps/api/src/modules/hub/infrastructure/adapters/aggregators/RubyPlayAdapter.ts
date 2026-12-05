@@ -74,15 +74,21 @@ export class RubyPlayAdapter extends StandardProviderAdapter {
     return url;
   }
 
-  /** Por el mirror (frame propio + wallet bridge) si está configurado; si no, launcher demo oficial. */
-  private urlLanzamiento(gameId: string, lang: string, currency: string, qs?: URLSearchParams): { url: string; porMirror: boolean } {
-    if (this.mirrorUrl) {
-      const q = new URLSearchParams(qs ?? {});
-      q.set('lang', lang);
-      q.set('currency', (currency || 'COP').toUpperCase());
-      return { url: `${this.mirrorUrl}/mm/ruby-play/${encodeURIComponent(gameId)}/page?${q.toString()}`, porMirror: true };
-    }
-    return { url: this.urlDemoConMoneda(gameId, lang, currency), porMirror: false };
+  /** Base del runner propio (frame del casino). Env > inferida de la web del jugador > relativa '/pp'. */
+  private baseMirror(ctxWebUrl: string): string {
+    if (this.mirrorUrl) return this.mirrorUrl;
+    const web = (ctxWebUrl || '').replace(/\/+$/, '');
+    return web ? `${web}/pp` : '/pp';
+  }
+
+  /** Por el runner propio (frame del casino + HUD de saldo real + bridge). La base relativa
+   *  '/pp' resuelve contra el origen del casino en el iframe (deploy same-origin). */
+  private urlLanzamiento(gameId: string, lang: string, currency: string, webUrl: string, qs?: URLSearchParams): { url: string } {
+    const base = this.baseMirror(webUrl);
+    const q = new URLSearchParams(qs ?? {});
+    q.set('lang', lang);
+    q.set('currency', (currency || 'COP').toUpperCase());
+    return { url: `${base}/mm/ruby-play/${encodeURIComponent(gameId)}/page?${q.toString()}` };
   }
 
   async launchGame(ctx: LaunchContext): Promise<LaunchResult> {
@@ -95,14 +101,14 @@ export class RubyPlayAdapter extends StandardProviderAdapter {
       externalSessionId: ctx.session.id,
     });
     if (ctx.returnUrl) q.set('returnUrl', ctx.returnUrl);
-    const { url } = this.urlLanzamiento(ctx.game.externalId, ctx.language ?? 'es', ctx.session.currency, q);
+    const { url } = this.urlLanzamiento(ctx.game.externalId, ctx.language ?? 'es', ctx.session.currency, ctx.webUrl, q);
     return { url };
   }
 
   async launchDemo(ctx: DemoContext): Promise<{ url: string }> {
     const q = new URLSearchParams({ mode: 'demo' });
     if (ctx.returnUrl) q.set('returnUrl', ctx.returnUrl);
-    const { url } = this.urlLanzamiento(ctx.game.externalId, ctx.language ?? 'es', ctx.currency, q);
+    const { url } = this.urlLanzamiento(ctx.game.externalId, ctx.language ?? 'es', ctx.currency, ctx.webUrl, q);
     return { url };
   }
 }

@@ -117,7 +117,7 @@ describe('Hub · catálogo', () => {
     expect((await api(h.base, 'POST', '/hub/v1/admin/providers/acme/sync', undefined, admin)).body.error.code).toBe('UNKNOWN_PROVIDER');
   });
 
-  it('launch: demo público con sesión demo; real exige jugador y publica session.started', async () => {
+  it('launch: demo público con sesión demo; el invitado cae a demo (fallback) y real exige jugador y publica session.started', async () => {
     const started: string[] = [];
     h.bus.subscribe('session.started', (e) => {
       started.push(e.sessionId);
@@ -125,8 +125,12 @@ describe('Hub · catálogo', () => {
     const demo = await api(h.base, 'POST', '/hub/v1/games/nymfo-starfall/launch', { mode: 'demo', currency: 'USD' });
     expect(demo.status).toBe(201);
     expect(demo.body.url).toMatch(/^http:\/\/web\.test\/studio\/nymfo-starfall\?mode=demo&session=/);
+    // INVITADO pidiendo real: el juego SIEMPRE abre — se baja a demo con sesión demo (sin cobrar).
     const noAuth = await api(h.base, 'POST', '/hub/v1/games/nymfo-starfall/launch', { mode: 'real', currency: 'USD' });
-    expect(noAuth.status).toBe(401);
+    expect(noAuth.status).toBe(201);
+    const guestSession = await h.services.resolveSession(new URL(noAuth.body.url).searchParams.get('session')!);
+    expect(guestSession).toMatchObject({ mode: 'demo', walletKind: 'demo' });
+    // No admin (rol distinto a PLAYER) sí queda rechazado en real: no se usa el fallback para roles del staff.
     const asAdmin = await api(h.base, 'POST', '/hub/v1/games/nymfo-starfall/launch', { mode: 'real', currency: 'USD' }, opAdmin);
     expect(asAdmin.status).toBe(403);
 

@@ -10,7 +10,7 @@ import { InMemoryPlayerCompliance } from '../../shared/ports/PlayerCompliancePor
 import { csvCell, neutralizeFormula, toCsv } from '../application/csv';
 import { sanitizeSvg } from '../application/skins';
 import type { CostSource } from '../domain/types';
-import { BACKOFFICE_PREFIX, createBackoffice } from '../index';
+import { BACKOFFICE_PREFIX, THEME_PREFIX, createBackoffice } from '../index';
 
 const NOW = new Date('2026-02-15T12:00:00Z');
 const costs: CostSource = {
@@ -21,9 +21,11 @@ const costs: CostSource = {
 
 interface H {
   base: string;
+  baseTheme: string;
   bus: InMemoryEventBus;
   close(): Promise<void>;
   call(method: string, path: string, token?: string, body?: unknown): Promise<{ status: number; json: any; text: string; headers: Headers }>;
+  callTheme(method: string, path: string, token?: string, body?: unknown): Promise<{ status: number; json: any; text: string; headers: Headers }>;
 }
 
 async function start(env: NodeJS.ProcessEnv = { NODE_ENV: 'test' }): Promise<H> {
@@ -32,15 +34,13 @@ async function start(env: NodeJS.ProcessEnv = { NODE_ENV: 'test' }): Promise<H> 
   const deps: ModuleDeps = { wallet: new InMemoryWallet(), bus, auth: new MockAuth(env), compliance: new InMemoryPlayerCompliance(), logger: silentLogger, env, services: {} };
   const rt = createBackoffice(deps, { costs, clock: () => NOW });
   app.use(BACKOFFICE_PREFIX, rt.router);
+  app.use(THEME_PREFIX, rt.themeRouter);
   const server = app.listen(0);
   await new Promise<void>((r) => server.once('listening', () => r()));
-  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}${BACKOFFICE_PREFIX}`;
-  return {
-    base,
-    bus,
-    close: () => new Promise<void>((r) => server.close(() => r())),
-    async call(method, path, token, body) {
-      const res = await fetch(`${base}${path}`, {
+  const addr = server.address() as AddressInfo;
+  const mkCaller = (prefix: string) =>
+    async (method: string, path: string, token?: string, body?: unknown) => {
+      const res = await fetch(`http://127.0.0.1:${addr.port}${prefix}${path}`, {
         method,
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -49,7 +49,14 @@ async function start(env: NodeJS.ProcessEnv = { NODE_ENV: 'test' }): Promise<H> 
       let json: any = null;
       try { json = JSON.parse(text); } catch { /* csv */ }
       return { status: res.status, json, text, headers: res.headers };
-    },
+    };
+  return {
+    base: `http://127.0.0.1:${addr.port}${BACKOFFICE_PREFIX}`,
+    baseTheme: `http://127.0.0.1:${addr.port}${THEME_PREFIX}`,
+    bus,
+    close: () => new Promise<void>((r) => server.close(() => r())),
+    call: mkCaller(BACKOFFICE_PREFIX),
+    callTheme: mkCaller(THEME_PREFIX),
   };
 }
 
@@ -164,6 +171,15 @@ describe('backoffice-api: skins', () => {
     expect(pub.json).toEqual(validSkin);
     expect(pub.headers.get('cache-control')).toContain('max-age');
     expect((await h.call('GET', '/public/skin')).status).toBe(400);
+  });
+
+  it('alias de tema: la misma skin pública sirve en /theme/v1/skin (ruta neutra sin "backoffice")', async () => {
+    const alias = await h.callTheme('GET', '/skin?operatorId=op-1');
+    expect(alias.status).toBe(200);
+    expect(alias.json.colors.primary).toMatch(/^#/);
+    expect((await h.callTheme('GET', '/skin')).status).toBe(400);
+    // La ruta vieja pública sigue viva también.
+    expect((await h.call('GET', '/public/skin?operatorId=op-1')).status).toBe(200);
   });
 
   it('valida colores hex, URLs y scoping', async () => {

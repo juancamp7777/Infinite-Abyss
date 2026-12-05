@@ -36,7 +36,7 @@ export const api = {
   feed: (kind: FeedKind, limit = 20) =>
     request<{ kind: FeedKind; bets: FeedBet[] }>(`/feed/v1/bets${qs({ operatorId: moduleOperatorId(), kind, limit })}`),
   myBets: (limit = 20) => request<{ bets: FeedBet[] }>(`/feed/v1/bets/mine${qs({ limit })}`, { auth: true }),
-  skin: () => request<Skin>(`/backoffice/v1/public/skin${qs({ operatorId: moduleOperatorId() })}`),
+  skin: () => request<Skin>(`/theme/v1/skin${qs({ operatorId: moduleOperatorId() })}`),
   balance: () => request<Balance>('/studio/v1/balance', { auth: true }),
   vip: () => request<VipState>('/gamification/v1/vip', { auth: true }),
   claimRakeback: () => request<{ amount: string; period: string; currency: string }>('/gamification/v1/vip/rakeback/claim', { method: 'POST', auth: true }),

@@ -4,6 +4,7 @@ import { devToken } from '../../shared/adapters/MockAuth';
 import { asyncHandler, badRequest, moduleErrorHandler, notFound, sendJson } from '../../shared/http/errors';
 import { requireAuth, requireRole, scopeOperator, scopeOperatorOptional } from '../../shared/http/auth';
 import { parse } from '../../shared/http/validate';
+import { silentLogger } from '../../shared/module';
 import type { ModuleDeps } from '../../shared/module';
 import { DashboardService, normalizeRange } from '../application/DashboardService';
 import { isReportType, ReportService, REPORT_TYPES } from '../application/ReportService';
@@ -210,5 +211,26 @@ export function createBackofficeRouter(d: BackofficeRouterDeps): Router {
   );
 
   router.use(moduleErrorHandler(d.deps.logger));
+  return router;
+}
+
+/**
+ * Tema del lobby, SIN el prefijo "backoffice": algunos bordes (WAF de Cloudflare) bloquean
+ * cualquier ruta que contenga esa palabra, y esta skin es pública (la pinta el casino).
+ * Alias equivalente a /backoffice/v1/public/skin, servido en /theme/v1/skin.
+ */
+export function createPublicThemeRouter(skins: SkinPort): Router {
+  const router = express.Router();
+  router.use(express.json({ limit: '32kb' }));
+  router.get(
+    '/skin',
+    asyncHandler(async (req, res) => {
+      const q = parse(z.object({ operatorId: opId }), req.query);
+      const skin = (await skins.get(q.operatorId)) ?? DEFAULT_SKIN;
+      res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+      sendJson(res, skin);
+    }),
+  );
+  router.use(moduleErrorHandler(silentLogger));
   return router;
 }

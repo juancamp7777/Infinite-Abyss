@@ -31,7 +31,7 @@ Comprobaciones: `npx tsc --noEmit` y `npm run build`. Con la API de módulos sin
 ## Cliente de módulos
 
 - `src/lib/modules.ts` es el único cliente de los endpoints de módulos (`moduleRequest`, sobre `apiRequest` de `src/lib/api.ts`).
-- Los endpoints públicos de módulos (hub/games, promo/jackpots, backoffice/v1/public/skin) exigen `operatorId` en la query. `moduleOperatorId` lo obtiene de `NEXT_PUBLIC_OPERATOR_ID`, del claim `op` del token, de `brand.id` o, fuera de producción, del token de desarrollo.
+- Los endpoints públicos de módulos (hub/games, promo/jackpots, theme/v1/skin —alias sin "backoffice" para que el WAF del borde no la filtre) exigen `operatorId` en la query. `moduleOperatorId` lo obtiene de `NEXT_PUBLIC_OPERATOR_ID`, del claim `op` del token, de `brand.id` o, fuera de producción, del token de desarrollo.
 - `formatMinor` y `toMinorUnits` convierten entre unidades menores (BigInt) y montos mostrados, con los decimales del ledger del operador. El formato es es-CO sin floats (`formatCurrency` en `src/lib/money.ts`): COP/CLP/PYG/JPY sin decimales visibles (`$ 1.234.567`, se trunca hacia cero), el resto con los decimales del ledger (`US$ 1.234,56`). En COP se escriben pesos enteros (`5000` o `5.000`) y el ledger sigue en centavos.
 - La moneda sale del saldo/usuario o de `operator.defaultCurrency` (`/api/operator/brand`); ya no existe `NEXT_PUBLIC_CURRENCY`.
 - Montos de apuesta: `src/lib/bets.ts` (`betPresets`, `betSteps`) usa `operator.betLimits` (`minBet`, `maxBet`, `presets`) y, si faltan, valores de respaldo (COP 500…50.000, USD 0,10…10).

@@ -161,3 +161,10 @@
 .lx-currency { margin-top: 1.25rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .9rem; color: var(--lx-muted); }
 .lx-currency select { margin-left: .4rem; padding: .45rem .7rem; border-radius: .6rem; background: rgb(255 255 255 / .06); border: 1px solid rgb(160 200 240 / .25); color: #eef6ff; max-width: 16rem; }
 .lx-currency select option { color: #0b1724; }
+
+/* Tarjetas de planes: el botón siempre abajo, con aire, y alineado entre tarjetas */
+.lx-plans-3 .lx-plan { display: flex; flex-direction: column; }
+.lx-plans-3 .lx-plan > .lx-btn { margin-top: auto; align-self: flex-start; }
+.lx-plans-3 .lx-plan > :nth-last-child(2) { margin-bottom: 1.6rem; }
+/* El medidor de profundidad solo cuando hay margen a los lados; si no, tapa las tarjetas */
+@media (max-width: 1439px) { .lx-gauge { display: none; } }

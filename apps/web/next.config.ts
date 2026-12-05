@@ -12,7 +12,7 @@ const socketOrigin = process.env.NEXT_PUBLIC_SOCKET_URL ? new URL(process.env.NE
 const frameOrigins = list(process.env.NEXT_PUBLIC_GAME_FRAME_ORIGINS);
 // Launchers demo de Ruby Play (proveedor empaquetado): se embeben directo mientras
 // el mirror no tenga HUB_RUBYPLAY_MIRROR_URL configurado.
-frameOrigins.push("https://demo.rubyplay.com", "https://prrpeu3.com");
+frameOrigins.push("https://demo.rubyplay.com", "https://prrpeu3.com", "https://demogamesfree.pragmaticplay.net", "https://common-static.pragmaticplay.net");
 /** Sitios que pueden embeber el webchat (/webchat) en un iframe; por defecto, cualquiera. */
 const webchatAncestors = list(process.env.WEBCHAT_FRAME_ANCESTORS);
 

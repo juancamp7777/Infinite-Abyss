@@ -47,14 +47,18 @@ export class PragmaticPlayAdapter extends StandardProviderAdapter {
       mode: ctx.session.mode ?? 'real',
     });
     if (ctx.returnUrl) q.set('returnUrl', ctx.returnUrl);
-    return { url: `${this.apiUrl}/ppg/${ctx.game.externalId}/page?${q.toString()}&token=${ctx.session.token}&currency=${ctx.session.currency}&playerId=${ctx.session.playerId}&operatorId=${ctx.session.operatorId}`, externalSessionId: ctx.session.id };
+    // SIEMPRE relativo al casino (frame propio → juego adentro): la apiUrl solo se usa
+    // para catálogo; emitirla absoluta provocaba bloqueos de frame-src en el borde.
+    const base = `${(ctx.webUrl || '').replace(/\/+$/, '')}/pp`;
+    return { url: `${base}/ppg/${ctx.game.externalId}/page?${q.toString()}`, externalSessionId: ctx.session.id };
   }
 
   /** Cliente oficial de Pragmatic embebido (entretenimiento / fun mode). */
   async launchDemo(ctx: DemoContext): Promise<{ url: string }> {
     const q = new URLSearchParams({ language: ctx.language ?? 'es' });
     if (ctx.returnUrl) q.set('returnUrl', ctx.returnUrl);
-    return { url: `${this.apiUrl}/ppg/${ctx.game.externalId}/page?${q.toString()}` };
+    const base = `${(ctx.webUrl || '').replace(/\/+$/, '')}/pp`;
+    return { url: `${base}/ppg/${ctx.game.externalId}/page?${q.toString()}` };
   }
 
   /** Catálogo del proveedorPP (358+ slots con carátulas oficiales). */
